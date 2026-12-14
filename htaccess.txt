@@ -1,0 +1,29 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Este archivo SOLO actúa si el dominio apunta a la raíz del proyecto en lugar
+# de a public/. Lo correcto en cPanel es que la raíz de documentos del
+# subdominio sea .../crm-seguros/public; entonces nada de esto se ejecuta.
+#
+# Cuando sí actúa, hace dos cosas: bloquea las carpetas de código y manda todo
+# lo demás a public/. NO puede denegar "*.php" en bloque: esa regla se hereda
+# hacia public/ y bloquea el propio front controller (error 403).
+# ─────────────────────────────────────────────────────────────────────────────
+Options -Indexes
+DirectoryIndex index.php
+
+# Archivos sueltos de la raíz que nunca deben servirse.
+<FilesMatch "^(\.|composer\.(json|lock)$|README\.md$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Ya reescrito: evita el bucle.
+    RewriteRule ^public/ - [L]
+
+    # El código nunca se sirve por web.
+    RewriteRule ^(App|Core|Database|bin|storage|uploads|vendor)(/|$) - [F,L]
+
+    # Todo lo demás entra por public/.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
