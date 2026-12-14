@@ -1,0 +1,26 @@
+{
+    "name": "crm-seguros/app",
+    "description": "CRM de seguros multiempresa",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-iconv": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "aws/aws-sdk-php": "^3.300",
+        "phpmailer/phpmailer": "^6.9"
+    },
+    "suggest": {
+        "ext-apcu": "Caché de consultas en memoria (App\\Services\\QueryCache)",
+        "ext-redis": "Rate limiting compartido entre procesos (App\\Security\\RateLimiter)"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
