@@ -9,7 +9,7 @@ use Throwable;
 /**
  * EmpresaPublica — a qué empresa pertenece una petición que llega sin sesión.
  *
- * Los formularios públicos y los webhooks entran sin empresa en contexto, y
+ * El webhook de Meta Lead Ads entra sin empresa en contexto, y
  * por el principio fail-closed de `Tenant` sus consultas fallan. Antes de
  * tocar nada hay que decidir de qué empresa es el lead, y hacerlo en un solo
  * sitio: si cada endpoint improvisa su propio criterio, tarde o temprano uno

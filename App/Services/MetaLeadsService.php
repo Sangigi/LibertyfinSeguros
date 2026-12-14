@@ -19,14 +19,12 @@ use PDO;
  *   2. Este servicio llama a Graph API con ese id para obtener los campos
  *      que la persona llenó dentro del formulario instantáneo.
  *   3. Si el correo/teléfono ya existe en `clientes`, no duplica.
- *   4. Si es nuevo, asigna agente por menor carga (mismo criterio que
- *      VidaSolicitudController) e inserta en `clientes`.
+ *   4. Si es nuevo, asigna agente por menor carga (AsignadorAsesor) e inserta en `clientes`.
  *   5. Crea una notificación in-app (tabla `notificaciones`) para el asesor
  *      asignado — el navbar la recoge por polling en tiempo casi real.
- *   6. Encola email y dispara WhatsApp al asesor, igual que los leads del
- *      formulario propio.
+ *   6. Encola un correo para el asesor.
  *
- * CONFIGURACIÓN (tabla `configuracion`, igual patrón que `wa_token`/`wa_pid`):
+ * CONFIGURACIÓN (tabla `configuracion`, ajustes de plataforma):
  *   meta_page_access_token  → Token de acceso de la página de Facebook
  *   meta_app_secret         → App Secret de la app en Meta Developer Console
  *   meta_verify_token       → Token que tú eliges para verificar el webhook
@@ -109,7 +107,6 @@ class MetaLeadsService
 
                 self::notificarAsesor($agenteId, $campos, $ramo, $clienteId);
                 self::encolarEmailAsesor($agenteId, $campos, $ramo);
-                self::notificarWhatsApp($campos, $ramo, $agenteId);
             });
 
         } catch (\Throwable $e) {
@@ -312,14 +309,15 @@ class MetaLeadsService
             'nombre'           => $primerNombre,
             'apellido_paterno' => $apellidoPaterno,
             'apellido_materno' => $apellidoMaterno,
-            'correo'           => $campos['correo'] ?: null,
-            'telefono'         => $campos['telefono'] ?: null,
-            'ciudad'           => $campos['ciudad'] ?: null,
-            'codigo_postal'    => $campos['cp'] ?: null,
+            // Texto vacío, no NULL: estas columnas no aceptan NULL y MySQL
+            // rechaza el INSERT completo (el lead se perdía si no traía ciudad).
+            'correo'           => (string) ($campos['correo'] ?? ''),
+            'telefono'         => ($campos['telefono'] ?? '') ?: null,
+            'ciudad'           => (string) ($campos['ciudad'] ?? ''),
+            'codigo_postal'    => (string) ($campos['cp'] ?? ''),
             'ramo'             => $ramo,
             'agente_id'        => $agenteId ?: null,
             'estado_cliente'   => 'nuevo',
-            'asegurado'        => 'no',
             'origen'           => 'meta_lead_ads',
             // La empresa va dentro del INSERT: un lead sin empresa no lo vería
             // nadie, que es exactamente lo que no puede pasar con un lead pagado.
@@ -522,60 +520,15 @@ class MetaLeadsService
         }
     }
 
-    // ── WhatsApp al asesor (reutiliza configuración existente wa_token/wa_pid) ─
-
-    private static function notificarWhatsApp(array $campos, string $ramo, int $agenteId): void
-    {
-        try {
-            $waToken = self::config('wa_token');
-            $waPid   = self::config('wa_pid');
-            $db      = Connection::getConnection();
-
-            $st = $db->prepare('SELECT telefono FROM agentes WHERE id = ? AND empresa_id = ? LIMIT 1');
-            $st->execute([$agenteId, Tenant::requireId()]);
-            $telAsesor = $st->fetchColumn();
-
-            if (!$waToken || !$waPid || !$telAsesor) {
-                return;
-            }
-
-            $ramoLabel = strtoupper($ramo);
-            $msg = "📣 *Nuevo lead de Meta — {$ramoLabel}*\n"
-                 . "👤 " . $campos['nombre'] . "\n"
-                 . ($campos['telefono'] ? "📞 {$campos['telefono']}\n" : '')
-                 . ($campos['correo']   ? "📧 {$campos['correo']}\n"   : '')
-                 . "👔 Te fue asignado automáticamente.";
-
-            $to = preg_replace('/[^0-9]/', '', (string) $telAsesor);
-            $ch = curl_init("https://graph.facebook.com/" . self::GRAPH_VERSION . "/{$waPid}/messages");
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_HTTPHEADER     => ["Authorization: Bearer {$waToken}", 'Content-Type: application/json'],
-                CURLOPT_POSTFIELDS     => json_encode([
-                    'messaging_product' => 'whatsapp',
-                    'to'                => $to,
-                    'type'              => 'text',
-                    'text'              => ['body' => $msg],
-                ]),
-                CURLOPT_TIMEOUT        => 8,
-            ]);
-            curl_exec($ch);
-            curl_close($ch);
-        } catch (\Throwable $e) {
-            error_log('[MetaLeadsService] Error notificando WhatsApp: ' . $e->getMessage());
-        }
-    }
-
     // ── Config helper (tabla `configuracion`, clave/valor) ────────────────────
 
     /**
      * Lee un ajuste de PLATAFORMA (empresa_id = 0).
      *
      * Todas las claves que usa este servicio —meta_app_secret,
-     * meta_verify_token, meta_page_access_token, meta_form_*, wa_token,
-     * wa_pid— son de la integración, no de una empresa: hay una sola app de
-     * Meta y un solo número de WhatsApp para toda la plataforma. Por eso se
+     * meta_verify_token, meta_page_access_token, meta_form_*— son de la
+     * integración, no de una empresa: hay una sola app de Meta para toda la
+     * plataforma. Por eso se
      * fija el ámbito explícitamente en vez de depender de la empresa activa:
      * el webhook llega sin ninguna, y además meta_webhook.php llama a este
      * método antes de resolver nada para verificar la firma.

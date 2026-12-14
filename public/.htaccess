@@ -1,0 +1,62 @@
+Options -Indexes
+RewriteEngine On
+
+# ── HTTPS ─────────────────────────────────────────────────────────────────────
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# ── Archivos que nunca deben servirse ─────────────────────────────────────────
+# Logs (incluido "error_log", sin extensión, que es donde PHP escribe por
+# omisión en hosting compartido), respaldos, configuración y control de
+# versiones. Los logs de la app viven en ../storage, fuera del sitio.
+<FilesMatch "(^error_log$|\.(log|sql|bak|old|orig|swp|sh|env|ini|phar|lock|dist|md)$|^\.|^composer\.json$)">
+    Require all denied
+</FilesMatch>
+
+# ── Bloquear acceso directo a archivos PHP ────────────────────────────────────
+# Va ANTES de "servir archivos reales": esa regla lleva [L] y, si estuviera
+# primero, cualquier .php del directorio público se ejecutaría.
+# Excepciones: el front controller, el webhook de Meta y dos utilidades que se
+# protegen por su cuenta (SessionPing exige sesión; diagnostico.php exige
+# DIAGNOSTICO_HABILITADO + sesión de propietario).
+# El patrón va contra la ruta relativa a public/, no contra REQUEST_URI: así
+# la regla funciona igual si el dominio apunta a public/ o si llega aquí
+# reescrito desde la raíz del proyecto (/public/index.php).
+<IfModule mod_rewrite.c>
+    RewriteRule ^(?!index\.php$|SessionPing\.php$|diagnostico\.php$|meta/meta_webhook\.php$).*\.php$ - [F,L]
+</IfModule>
+
+# ── Servir archivos y directorios reales ──────────────────────────────────────
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ── Front controller ──────────────────────────────────────────────────────────
+RewriteRule ^ index.php [QSA,L]
+
+# ── Cabeceras de respaldo (las principales las emite PHP) ─────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ── Caché de archivos estáticos ───────────────────────────────────────────────
+# asset_url() agrega ?v=<fecha de modificación>, así que se pueden cachear
+# mucho tiempo: cuando el archivo cambia, cambia la URL.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css                 "access plus 1 year"
+    ExpiresByType application/javascript   "access plus 1 year"
+    ExpiresByType text/javascript          "access plus 1 year"
+    ExpiresByType image/svg+xml            "access plus 1 year"
+    ExpiresByType image/png                "access plus 1 month"
+    ExpiresByType image/jpeg               "access plus 1 month"
+    ExpiresByType image/webp               "access plus 1 month"
+    ExpiresByType image/avif               "access plus 1 month"
+    ExpiresByType font/woff2               "access plus 1 year"
+</IfModule>
+
+# ── Compresión ────────────────────────────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
+</IfModule>

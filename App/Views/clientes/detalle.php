@@ -480,16 +480,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             $campos['modelo']        = trim($_POST['modelo']       ?? '');
             $campos['anio_vehiculo'] = (int)($_POST['anio_vehiculo'] ?? 0) ?: null;
             $campos['tipo_vehiculo'] = trim($_POST['tipo_vehiculo'] ?? '');
-            $campos['asegurado']     = trim($_POST['asegurado']    ?? 'no');
+            $campos['asegurado']     = trim($_POST['asegurado']    ?? '');
             $campos['tiempo_compra'] = trim($_POST['tiempo_compra'] ?? '');
         } elseif (in_array($ramo, ['vida','gastos_medicos'], true)) {
             $campos['sexo']            = trim($_POST['sexo'] ?? '');
             $campos['fecha_nacimiento']= trim($_POST['fecha_nacimiento'] ?? '');
-            $campos['asegurado']       = trim($_POST['asegurado'] ?? 'no');
+            $campos['asegurado']       = trim($_POST['asegurado'] ?? '');
         } elseif ($ramo === 'empresas') {
             $campos['giro_empresa']      = trim($_POST['giro_empresa']     ?? '');
             $campos['num_empleados']     = (int)($_POST['num_empleados']   ?? 0) ?: null;
             $campos['facturacion_anual'] = (float)($_POST['facturacion_anual'] ?? 0) ?: null;
+        }
+
+        // Fechas y listas vacías se guardan como NULL ("no se sabe"): un ''
+        // en una columna DATE o ENUM falla en MySQL estricto (migración 009).
+        foreach (['fecha_nacimiento', 'sexo', 'estado', 'tiempo_compra', 'asegurado', 'tipo_vehiculo'] as $opcional) {
+            if (array_key_exists($opcional, $campos) && $campos[$opcional] === '') {
+                $campos[$opcional] = $opcional === 'tipo_vehiculo' ? 'auto' : null;
+            }
         }
 
         try {
@@ -932,8 +940,8 @@ $iconosH=['registro'=>'person','llamada'=>'telephone','cotizacion'=>'clipboard',
 $estadoInfo    =$estadosCliente[$cliente['estado_cliente']]??['label'=>'—','class'=>'badge-neutral'];
 $nombreCompleto=$cliente['nombre'].' '.$cliente['apellido_paterno'].' '.$cliente['apellido_materno'];
 $iniciales     =strtoupper(substr($cliente['nombre'],0,1).substr($cliente['apellido_paterno'],0,1));
-$edad          =strtotime($cliente['fecha_nacimiento'])!==false
-    ?date_diff(date_create($cliente['fecha_nacimiento']),date_create('today'))->y:'—';
+$edad          =strtotime((string)($cliente['fecha_nacimiento'] ?? ''))!==false
+    ?date_diff(date_create((string)$cliente['fecha_nacimiento']),date_create('today'))->y:'—';
 $pageTitle=$nombreCompleto;
 ?>
 <!DOCTYPE html>
@@ -1041,7 +1049,7 @@ $pageTitle=$nombreCompleto;
                             <div class="info-item"><span class="info-label">Sexo</span><span class="info-value"><?php echo ucfirst($cliente['sexo']?:'—'); ?></span></div>
                             <div class="info-item"><span class="info-label">Estado Civil</span><span class="info-value"><?php echo ucwords(str_replace('_',' ',$cliente['estado_civil']?:'—')); ?></span></div>
                             <div class="info-item"><span class="info-label">Fecha Nacimiento</span>
-                                <span class="info-value"><?php echo strtotime($cliente['fecha_nacimiento'])!==false?date('d/m/Y',strtotime($cliente['fecha_nacimiento'])).' ('.$edad.' años)':'—'; ?></span></div>
+                                <span class="info-value"><?php echo strtotime((string)($cliente['fecha_nacimiento'] ?? ''))!==false?date('d/m/Y',strtotime((string)($cliente['fecha_nacimiento'] ?? ''))).' ('.$edad.' años)':'—'; ?></span></div>
                         </div>
 
                         <div class="section-subtitle">Dirección</div>
@@ -1246,7 +1254,7 @@ $pageTitle=$nombreCompleto;
                         <div class="section-subtitle"><?php echo icono(CatalogoModel::ICONOS_RAMO[$ramoCliente]).' '.htmlspecialchars($ramosNombres[$ramoCliente] ?? $ramoCliente); ?></div>
                         <div class="info-grid">
                             <div class="info-item"><span class="info-label">Sexo</span><span class="info-value"><?php echo ucfirst($cliente['sexo']??'—'); ?></span></div>
-                            <div class="info-item"><span class="info-label">Fecha Nacimiento</span><span class="info-value"><?php echo $cliente['fecha_nacimiento']?date('d/m/Y',strtotime($cliente['fecha_nacimiento'])):'—'; ?></span></div>
+                            <div class="info-item"><span class="info-label">Fecha Nacimiento</span><span class="info-value"><?php echo $cliente['fecha_nacimiento']?date('d/m/Y',strtotime((string)($cliente['fecha_nacimiento'] ?? ''))):'—'; ?></span></div>
                             <div class="info-item"><span class="info-label">¿Tiene seguro?</span>
                                 <span class="info-value"><span class="badge <?php echo $cliente['asegurado']?'badge-success':'badge-neutral'; ?>"><?php echo $cliente['asegurado']?'Sí':'No'; ?></span></span></div>
                         </div>

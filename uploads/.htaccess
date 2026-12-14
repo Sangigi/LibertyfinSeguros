@@ -1,0 +1,2 @@
+# Nunca se sirve por web: los archivos se entregan con /archivo (FileController).
+Require all denied

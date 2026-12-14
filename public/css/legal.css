@@ -1,0 +1,65 @@
+/* Página legal pública (aviso de privacidad). Misma paleta que el login. */
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background:#f5f4f1;
+  color:#111110;
+  font-family:'Google Sans',system-ui,sans-serif;
+  font-size:16px;
+  line-height:1.65;
+}
+
+a{color:#111110;text-underline-offset:3px}
+a:hover{color:#6b5a2e}
+
+.barra{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px clamp(20px,5vw,48px);
+  background:#111110;color:#fff;
+}
+.marca{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em}
+.marca-cuadro{width:20px;height:20px;border:1.5px solid rgba(255,255,255,.8)}
+.volver{
+  color:rgba(255,255,255,.75);text-decoration:none;
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+}
+.volver:hover{color:#fff}
+
+.hoja{
+  max-width:760px;
+  margin:0 auto;
+  padding:56px clamp(20px,5vw,32px) 72px;
+}
+
+.etiqueta{
+  font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(0,0,0,.5);margin-bottom:8px;
+}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.15;margin-bottom:24px}
+h2{font-size:22px;margin:44px 0 12px;scroll-margin-top:24px}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin-bottom:12px}
+ul,ol{margin:0 0 14px 22px}
+li{margin-bottom:4px}
+
+.resumen{
+  background:#fff;
+  border-left:3px solid #111110;
+  padding:16px 20px;
+  margin-bottom:28px;
+}
+
+.indice{
+  background:#fff;
+  padding:18px 22px;
+}
+.indice ol{margin:0 0 0 20px}
+.indice a{text-decoration:none}
+.indice a:hover{text-decoration:underline}
+
+.pie{
+  text-align:center;
+  font-size:12px;
+  color:rgba(0,0,0,.45);
+  padding:24px 20px 40px;
+}

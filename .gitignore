@@ -1,0 +1,16 @@
+# Configuración con secretos: nunca al repositorio ni a respaldos compartidos
+.env.php
+
+# Dependencias (se instalan con composer install)
+/vendor/
+
+# Datos y archivos generados en el servidor
+/storage/logs/*
+/storage/bot_sessions/*
+/storage/ratelimit/*
+/storage/locks/*
+/uploads/*
+!/storage/**/.gitkeep
+!/uploads/.gitkeep
+!/storage/.htaccess
+!/uploads/.htaccess
