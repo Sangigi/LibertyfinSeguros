@@ -10,7 +10,7 @@ PHP 8.1+ sin framework, MySQL 5.7+ / 8 (o MariaDB 10.4+), pensado para hosting c
 crm-seguros/
 ├── App/            Código de la aplicación (controladores, modelos, servicios, vistas, crons)
 ├── Core/           Arranque (bootstrap.php), autoloader, router y funciones de apoyo
-├── Database/       Conexión, runner de migraciones y migraciones (000 → 008)
+├── Database/       Conexión, runner de migraciones y migraciones (000 → 009)
 ├── bin/            migrate.php y crear-usuario.php (línea de comandos)
 ├── public/         ÚNICA carpeta expuesta a internet (raíz del subdominio)
 ├── storage/        Logs, sesiones de bots, rate limiting y locks (no público)
@@ -27,6 +27,7 @@ crm-seguros/
 4. **Configuración.** Copia `.env.example.php` como `.env.php` y llénalo. Como mínimo: `APP_URL`, `DB_*`, `EMPRESA_NOMBRE`, `CONTACT_EMAIL`, `CONTACT_PHONE`, `WHATSAPP_PUBLIC_NUMBER` y `SMTP_*`.
 5. **Dependencias.** Desde la Terminal de cPanel, en la carpeta del proyecto: `composer install --no-dev`.
 6. **Esquema.** `php bin/migrate.php up`. En una base vacía crea todas las tablas y la empresa inicial con los datos de `EMPRESA_*`.
+   En una base existente aplica las correcciones pendientes (008 y 009). **Corre `up` antes de usar el código nuevo**: el alta de clientes ya guarda NULL en fechas y listas que no se capturaron, y eso requiere la 009.
 7. **Primer usuario.** `php bin/crear-usuario.php` (propietario de la plataforma) o `php bin/crear-usuario.php --rol=superadmin` (administrador de la empresa 1).
 8. **Permisos.** `storage/` y `uploads/` deben ser escribibles por PHP (750).
 9. **Crons** (cPanel → Trabajos de cron), con la ruta real del proyecto:

@@ -312,14 +312,15 @@ class MetaLeadsService
             'nombre'           => $primerNombre,
             'apellido_paterno' => $apellidoPaterno,
             'apellido_materno' => $apellidoMaterno,
-            'correo'           => $campos['correo'] ?: null,
-            'telefono'         => $campos['telefono'] ?: null,
-            'ciudad'           => $campos['ciudad'] ?: null,
-            'codigo_postal'    => $campos['cp'] ?: null,
+            // Texto vacío, no NULL: estas columnas no aceptan NULL y MySQL
+            // rechaza el INSERT completo (el lead se perdía si no traía ciudad).
+            'correo'           => (string) ($campos['correo'] ?? ''),
+            'telefono'         => ($campos['telefono'] ?? '') ?: null,
+            'ciudad'           => (string) ($campos['ciudad'] ?? ''),
+            'codigo_postal'    => (string) ($campos['cp'] ?? ''),
             'ramo'             => $ramo,
             'agente_id'        => $agenteId ?: null,
             'estado_cliente'   => 'nuevo',
-            'asegurado'        => 'no',
             'origen'           => 'meta_lead_ads',
             // La empresa va dentro del INSERT: un lead sin empresa no lo vería
             // nadie, que es exactamente lo que no puede pasar con un lead pagado.

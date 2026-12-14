@@ -52,6 +52,16 @@ abstract class BaseModel
 
     protected string $tenantColumn = 'empresa_id';
 
+    /**
+     * Columnas que aceptan NULL como "no se sabe" (fechas, listas, llaves).
+     * En ellas, null o '' se guardan como NULL en vez de convertirse a ''/0:
+     * un '' en una fecha o en un ENUM falla en MySQL estricto, y un 0 en una
+     * llave foránea apunta a un registro que no existe.
+     *
+     * @var list<string>
+     */
+    protected array $nullable = [];
+
     private ?PDO $pdo = null;
 
     public function __construct()
@@ -352,6 +362,10 @@ abstract class BaseModel
         $filtered = [];
         foreach ($this->fillable as $column => $type) {
             if (array_key_exists($column, $data)) {
+                if (in_array($column, $this->nullable, true) && ($data[$column] === null || $data[$column] === '')) {
+                    $filtered[$column] = null;
+                    continue;
+                }
                 $filtered[$column] = match ($type) {
                     'int'   => (int)   $data[$column],
                     'float' => (float) $data[$column],

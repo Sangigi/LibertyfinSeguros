@@ -55,6 +55,13 @@ class ClientModel extends BaseModel
         'origen'            => 'string',
     ];
 
+    /** Datos que los formularios no siempre piden: NULL = no se sabe (migración 009). */
+    protected array $nullable = [
+        'fecha_nacimiento', 'sexo', 'estado', 'anio_vehiculo', 'recien_comprado',
+        'asegurado', 'tiempo_compra', 'fecha_cita', 'hora_cita', 'agente_id',
+        'num_empleados', 'facturacion_anual',
+    ];
+
     // ── Definición de campos extra por ramo ───────────────────────────────────
     // Usados por el frontend para mostrar campos dinámicos en formularios.
 
@@ -525,8 +532,8 @@ class ClientModel extends BaseModel
                 $datosCliente += [
                     'marca'           => $input['marca'] ?? '',
                     'modelo'          => $input['modelo'] ?? '',
-                    'anio_vehiculo'   => (int)($input['anioVehiculo'] ?? 0),
-                    'tipo_vehiculo'   => $input['tipoVehiculo'] ?? '',
+                    'anio_vehiculo'   => ($input['anioVehiculo'] ?? '') !== '' ? (int) $input['anioVehiculo'] : null,
+                    'tipo_vehiculo'   => ($input['tipoVehiculo'] ?? '') ?: 'auto',
                     'recien_comprado' => $input['recienComprado'] ?? 'no',
                     'tiempo_compra'   => $input['tiempoCompra'] ?? '',
                 ];
@@ -534,8 +541,8 @@ class ClientModel extends BaseModel
             case 'empresas':
                 $datosCliente += [
                     'giro_empresa'     => $input['giroEmpresa'] ?? '',
-                    'num_empleados'    => (int)($input['numEmpleados'] ?? 0),
-                    'facturacion_anual'=> (float)($input['facturacionAnual'] ?? 0),
+                    'num_empleados'    => ($input['numEmpleados'] ?? '') !== '' ? (int) $input['numEmpleados'] : null,
+                    'facturacion_anual'=> ($input['facturacionAnual'] ?? '') !== '' ? (float) $input['facturacionAnual'] : null,
                 ];
                 break;
             // vida y gastos_medicos solo usan los campos base (fecha_nacimiento, sexo ya están)
