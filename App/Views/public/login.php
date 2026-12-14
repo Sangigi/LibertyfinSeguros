@@ -48,7 +48,7 @@ $csrfToken = SessionManager::getCsrfToken();
             </div>
         </div>
 
-        <div class="left-foot">© 2025 CRM Seguros · Todos los derechos reservados</div>
+        <div class="left-foot">© <?= date('Y') ?> <?= e(CRM_MARCA) ?> · Todos los derechos reservados</div>
     </div>
 
     <!-- PANEL DER -->
@@ -144,12 +144,7 @@ $csrfToken = SessionManager::getCsrfToken();
         </form>
 
         <div class="back-home">
-            <a href="/inicio" class="back-link">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M8 1L3 6l5 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                Volver a la página principal
-            </a>
+            <a href="/aviso-privacidad" class="back-link">Aviso de privacidad</a>
         </div>
 
         <div class="stats-row">

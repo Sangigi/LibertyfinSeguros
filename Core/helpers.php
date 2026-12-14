@@ -51,12 +51,6 @@ function url(string $ruta = ''): string
     return $base . ($ruta === '' ? '' : '/' . ltrim($ruta, '/'));
 }
 
-/** Dominio sin esquema, para textos como "visita midominio.com/formulario". */
-function dominio(): string
-{
-    return (string) (parse_url(url(), PHP_URL_HOST) ?: '');
-}
-
 /**
  * Datos de contacto públicos de la instalación.
  *
@@ -64,7 +58,6 @@ function dominio(): string
  *   privacidad PRIVACY_EMAIL (o el de contacto) — derechos ARCO
  *   telefono   CONTACT_PHONE                    — texto visible, p. ej. 55 1234 5678
  *   tel        CONTACT_PHONE solo dígitos con +52, para enlaces tel:
- *   whatsapp   WHATSAPP_PUBLIC_NUMBER (o WHATSAPP_BUSINESS_NUMBER), solo dígitos
  */
 function contacto(string $dato): string
 {
@@ -75,7 +68,6 @@ function contacto(string $dato): string
         'privacidad' => (string) (getenv('PRIVACY_EMAIL') ?: $correo),
         'telefono'   => (string) (getenv('CONTACT_PHONE') ?: ''),
         'tel'        => telefono_enlace((string) (getenv('CONTACT_PHONE') ?: '')),
-        'whatsapp'   => preg_replace('/\D+/', '', (string) (getenv('WHATSAPP_PUBLIC_NUMBER') ?: getenv('WHATSAPP_BUSINESS_NUMBER') ?: '')),
         default      => throw new InvalidArgumentException("Dato de contacto desconocido: {$dato}"),
     };
 }

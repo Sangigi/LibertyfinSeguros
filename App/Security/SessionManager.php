@@ -71,43 +71,22 @@ class SessionManager
             header('Strict-Transport-Security: max-age=31536000');
         }
 
-        // Orígenes opcionales según la instalación.
-        $blog = self::origen((string) (getenv('BLOG_URL') ?: ''));
-        $ads  = (string) (getenv('GOOGLE_ADS_ID') ?: '') !== '';
-
-        $gScript  = $ads ? ' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com' : '';
-        $gImg     = $ads ? ' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.google.com https://www.google.com.mx' : '';
-        $gConnect = $ads ? ' https://www.google.com https://google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.googletagmanager.com https://*.google-analytics.com' : '';
-        $gFrame   = $ads ? ' https://www.googletagmanager.com https://td.doubleclick.net https://bid.g.doubleclick.net' : '';
-        $b        = $blog !== '' ? ' ' . $blog : '';
-
+        // Solo el CRM: sus propios archivos, las fuentes de Google y las
+        // librerías del CDN de jsDelivr que usan algunas vistas.
         header(
             'Content-Security-Policy: '
             . "default-src 'self'; "
-            . "script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net{$gScript}{$b}; "
+            . "script-src 'self' 'nonce-{$nonce}' https://cdn.jsdelivr.net; "
             . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             . "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; "
-            . "img-src 'self' data: blob:{$gImg}{$b}; "
-            . "connect-src 'self' https://cdn.jsdelivr.net{$gConnect}{$b}; "
-            . "media-src 'self'{$b}; "
-            . "frame-src 'self'{$gFrame}{$b}; "
+            . "img-src 'self' data: blob:; "
+            . "connect-src 'self' https://cdn.jsdelivr.net; "
+            . "frame-src 'self'; "
             . "form-action 'self'; "
             . "base-uri 'self'; "
             . "object-src 'none'; "
             . "frame-ancestors 'none'"
         );
-    }
-
-    /** "https://blog.midominio.com/ruta" → "https://blog.midominio.com" (o '' si no es URL). */
-    private static function origen(string $url): string
-    {
-        $partes = parse_url($url);
-
-        if (empty($partes['scheme']) || empty($partes['host'])) {
-            return '';
-        }
-
-        return $partes['scheme'] . '://' . $partes['host'] . (isset($partes['port']) ? ':' . $partes['port'] : '');
     }
 
     // ── HTTPS forzado ─────────────────────────────────────────────────────────

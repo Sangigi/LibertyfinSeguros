@@ -16,9 +16,8 @@ use PDO;
  * separación es la siguiente:
  *
  *   empresa_id = 0   ajustes globales de la plataforma. Son las claves de
- *                    integración (`meta_*`, `wa_*`): un solo número de
- *                    WhatsApp y una sola app de Meta sirven a todas las
- *                    empresas, así que no pertenecen a ninguna. Solo las ve y
+ *                    integración (`meta_*`): una sola app de Meta sirve a
+ *                    todas las empresas, así que no pertenecen a ninguna. Solo las ve y
  *                    las toca el propietario (Roles::CONFIG_PLATAFORMA).
  *
  *   empresa_id = N   ajustes de la empresa N (números de ATC, etc.). Cada
@@ -33,7 +32,7 @@ class ConfigController
      * Prefijos de las claves que son de plataforma, no de empresa.
      * Son los mismos que respetó la migración 005 al repartir las filas.
      */
-    private const PREFIJOS_PLATAFORMA = ['meta_', 'wa_'];
+    private const PREFIJOS_PLATAFORMA = ['meta_'];
 
     /** empresa_id que identifica a los ajustes globales de plataforma. */
     private const EMPRESA_PLATAFORMA = 0;
@@ -151,8 +150,8 @@ class ConfigController
             $esPlataforma = self::esClavePlataforma($clave);
 
             // Las claves de integración son de la plataforma: un administrador
-            // de empresa no puede cambiar el token de WhatsApp o de Meta que
-            // usan todas las demás.
+            // de empresa no puede cambiar el token de Meta que usan todas las
+            // demás.
             if ($esPlataforma && !$puedePlataforma) {
                 $ignoradas[] = $clave;
                 continue;

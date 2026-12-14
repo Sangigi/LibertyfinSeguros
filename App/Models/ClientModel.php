@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Security\Tenant;
-use App\Services\AsignadorAsesor;
 use App\Services\QueryCache;
 
 class ClientModel extends BaseModel
@@ -51,7 +50,6 @@ class ClientModel extends BaseModel
         'ramo'              => 'string',
         'agente_id'         => 'int',
         'estado_cliente'    => 'string',
-        'telegram_chat_id'  => 'string',
         'origen'            => 'string',
     ];
 
@@ -102,18 +100,6 @@ class ClientModel extends BaseModel
     }
 
     // ── Lectura ───────────────────────────────────────────────────────────────
-
-    public function findByCorreo(string $correo): ?array
-    {
-        $stmt = $this->db()->prepare(
-            'SELECT id, nombre, apellido_paterno, apellido_materno,
-                    correo, telefono, agente_id, telegram_chat_id, ramo
-             FROM clientes WHERE correo = :correo' . $this->sqlEmpresa() . '
-             ORDER BY id DESC LIMIT 1'
-        );
-        $stmt->execute($this->bindEmpresa(['correo' => $correo]));
-        return $stmt->fetch() ?: null;
-    }
 
     public function getByAgente(int $agenteId): array
     {
@@ -475,115 +461,5 @@ class ClientModel extends BaseModel
         )->execute($this->bindEmpresa([
             'estado' => $estado, 'id' => $id, 'agente_id' => $agenteId,
         ]));
-    }
-
-    // ── Telegram ──────────────────────────────────────────────────────────────
-
-    public function saveTelegramChatId(int $clienteId, string $chatId): void
-    {
-        $this->db()->prepare(
-            'UPDATE clientes SET telegram_chat_id = :chat_id WHERE id = :id' . $this->sqlEmpresa()
-        )->execute($this->bindEmpresa(['chat_id' => $chatId, 'id' => $clienteId]));
-    }
-
-    // ── Registro público con asignación automática de asesor ─────────────────
-
-    public function registrarDesdeFormulario(array $input): array
-    {
-        $fechaCita = $input['fechaCita'] ?? null;
-        $horaCita  = $input['horaCita']  ?? null;
-        $db        = $this->db();
-        $ramo      = $input['ramo'] ?? 'autos';
-
-        $agenteId = AsignadorAsesor::elegir($db, Tenant::requireId(), $fechaCita, $horaCita);
-
-        // Sin asesores activos el lead se guarda igual, sin asignar, y se avisa
-        // a coordinación (más abajo). Antes se lanzaba una excepción y el
-        // cliente que llenó el formulario se perdía.
-
-        // Campos base siempre presentes
-        $datosCliente = [
-            'nombre'           => $input['nombre'],
-            'apellido_paterno' => $input['apellidoPaterno'],
-            'apellido_materno' => $input['apellidoMaterno'],
-            'fecha_nacimiento' => $input['fechaNacimiento'] ?? '',
-            'correo'           => $input['correo'],
-            'telefono'         => $input['telefono'] ?? '',
-            'sexo'             => $input['sexo'] ?? '',
-            'estado_civil'     => $input['estadoCivil'] ?? '',
-            'calle'            => $input['calle'] ?? '',
-            'colonia'          => $input['colonia'] ?? '',
-            'ciudad'           => $input['ciudad'] ?? '',
-            'estado'           => $input['estado'] ?? '',
-            'codigo_postal'    => $input['codigoPostal'] ?? '',
-            'asegurado'        => $input['asegurado'] ?? 'no',
-            'estado_cliente'   => 'nuevo',
-            'ramo'             => $ramo,
-            'origen'           => 'formulario',
-        ];
-
-        if ($agenteId !== null) {
-            $datosCliente['agente_id'] = $agenteId;
-        }
-
-        // Campos dinámicos según ramo
-        switch ($ramo) {
-            case 'autos':
-                $datosCliente += [
-                    'marca'           => $input['marca'] ?? '',
-                    'modelo'          => $input['modelo'] ?? '',
-                    'anio_vehiculo'   => ($input['anioVehiculo'] ?? '') !== '' ? (int) $input['anioVehiculo'] : null,
-                    'tipo_vehiculo'   => ($input['tipoVehiculo'] ?? '') ?: 'auto',
-                    'recien_comprado' => $input['recienComprado'] ?? 'no',
-                    'tiempo_compra'   => $input['tiempoCompra'] ?? '',
-                ];
-                break;
-            case 'empresas':
-                $datosCliente += [
-                    'giro_empresa'     => $input['giroEmpresa'] ?? '',
-                    'num_empleados'    => ($input['numEmpleados'] ?? '') !== '' ? (int) $input['numEmpleados'] : null,
-                    'facturacion_anual'=> ($input['facturacionAnual'] ?? '') !== '' ? (float) $input['facturacionAnual'] : null,
-                ];
-                break;
-            // vida y gastos_medicos solo usan los campos base (fecha_nacimiento, sexo ya están)
-        }
-
-        try {
-            $clienteId = $this->insert($datosCliente);
-        } catch (\Throwable $e) {
-            error_log('[ClientModel] insert() falló con origen incluido: ' . $e->getMessage());
-            // 'origen' puede no existir en instalaciones antiguas de la tabla.
-            unset($datosCliente['origen']);
-            $clienteId = $this->insert($datosCliente);
-        }
-
-        if ($fechaCita && $horaCita) {
-            $tipoCita = in_array($input['tipoCita'] ?? '', ['llamada','videollamada'], true)
-                ? $input['tipoCita'] : 'llamada';
-            $comentariosCita = trim($input['comentarios'] ?? '');
-            $db->prepare(
-                "INSERT INTO citas (cliente_id, agente_id, tipo, fecha, hora, comentarios, estado, ramo, empresa_id)
-                 VALUES (:cliente_id, :agente_id, :tipo, :fecha, :hora, :comentarios, 'programada', :ramo, :empresa_id)"
-            )->execute([
-                'cliente_id'  => $clienteId,
-                'agente_id'   => $agenteId,
-                'tipo'        => $tipoCita,
-                'fecha'       => $fechaCita,
-                'hora'        => $horaCita,
-                'comentarios' => $comentariosCita ?: null,
-                'ramo'        => $ramo,
-                'empresa_id'  => Tenant::requireId(),
-            ]);
-        }
-
-        if ($agenteId === null) {
-            AsignadorAsesor::avisarLeadSinAsesor(
-                $db, Tenant::requireId(), $clienteId,
-                trim(($input['nombre'] ?? '') . ' ' . ($input['apellidoPaterno'] ?? '')),
-                'el formulario web'
-            );
-        }
-
-        return ['cliente_id' => $clienteId, 'agente_id' => $agenteId ?? 0];
     }
 }

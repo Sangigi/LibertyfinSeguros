@@ -12,20 +12,14 @@
 
 // ── Aplicación ────────────────────────────────────────────────────────────────
 putenv('APP_ENV=production');                        // production | development
-putenv('APP_URL=https://seguros.libertyfin.com.mx'); // sin diagonal final; lo usan correos, bots y crons
+putenv('APP_URL=https://seguros.libertyfin.com.mx'); // sin diagonal final; lo usan correos y crons
 putenv('APP_TIMEZONE=America/Mexico_City');
 putenv('ASSET_PREFIX=');                             // vacío si el dominio apunta a public/
 
-// ── Contacto público (sitio, avisos legales, bots y correos) ─────────────────
+// ── Contacto (aviso de privacidad y correos) ─────────────────────────────────
 putenv('CONTACT_EMAIL=');            // buzón general y destino de avisos de leads si la empresa no tiene uno
 putenv('PRIVACY_EMAIL=');            // derechos ARCO; vacío = CONTACT_EMAIL
-putenv('CONTACT_PHONE=');            // como se muestra, p. ej. 55 1234 5678
-putenv('WHATSAPP_PUBLIC_NUMBER=');   // para enlaces wa.me, con lada: 5215512345678
-
-// ── Marketing (opcional) ──────────────────────────────────────────────────────
-putenv('GOOGLE_ADS_ID=');                 // p. ej. AW-123456789; vacío = sin etiqueta de Google
-putenv('GOOGLE_ADS_CONVERSION_LABEL=');   // etiqueta de la conversión "lead enviado"
-putenv('BLOG_URL=');                      // p. ej. https://blog.midominio.com; vacío = sin sección de blog
+putenv('CONTACT_PHONE=');            // como se muestra, p. ej. 55 1234 5678; vacío = no se muestra
 
 // ── Base de datos ─────────────────────────────────────────────────────────────
 putenv('DB_HOST=localhost');
@@ -52,20 +46,6 @@ putenv('SMTP_PASS=');
 putenv('SMTP_FROM=');
 putenv('SMTP_FROM_NAME=CRM Seguros');
 
-// ── WhatsApp Business (Meta Cloud API) ────────────────────────────────────────
-putenv('WHATSAPP_TOKEN=');
-putenv('WHATSAPP_PHONE_ID=');
-putenv('WHATSAPP_BUSINESS_NUMBER=');   // número del bot, solo dígitos con lada
-putenv('WHATSAPP_VERIFY_TOKEN=');      // inventa uno largo y aleatorio
-putenv('WHATSAPP_APP_SECRET=');
-
-// ── Telegram ──────────────────────────────────────────────────────────────────
-putenv('TELEGRAM_BOT_TOKEN=');
-putenv('TELEGRAM_BOT_ID=');            // parte numérica del token, antes de ":"
-putenv('TELEGRAM_BOT_USERNAME=');      // sin @
-putenv('TELEGRAM_WEBHOOK_URL=');       // vacío = APP_URL + /telegram/webhook
-putenv('TELEGRAM_WEBHOOK_SECRET=');    // inventa uno largo y aleatorio
-
 // ── Meta Lead Ads ─────────────────────────────────────────────────────────────
 // También pueden guardarse en la tabla `configuracion` desde el panel.
 putenv('META_VERIFY_TOKEN=');
@@ -86,7 +66,6 @@ putenv('REDIS_PASSWORD=');
 
 // ── Red y seguridad ───────────────────────────────────────────────────────────
 putenv('TRUSTED_PROXIES=');            // IPs de proxy/CDN separadas por coma, si usas uno
-putenv('CORS_ALLOWED_ORIGINS=');       // orígenes que pueden consultar /horas-ocupadas
 putenv('HEALTH_CHECK_TOKEN=');         // para /api/health?deep=1&token=…
 
 // ── Diagnóstico: dejar en 0 en producción ─────────────────────────────────────

@@ -272,44 +272,6 @@ class EmpresaModel extends BaseModel
             ->execute([$id]);
     }
 
-    // ── Canales entrantes ─────────────────────────────────────────────────────
-
-    /**
-     * Empresa dueña de un canal entrante (WhatsApp, Telegram, Meta).
-     *
-     * Es el primer paso de todo webhook: llega un identificador de canal y hay
-     * que saber en qué empresa se está trabajando antes de tocar nada. Se
-     * consulta en modo plataforma a propósito, porque todavía no hay empresa
-     * en contexto: precisamente esta consulta es la que la determina.
-     *
-     * Devuelve null si el canal no está registrado, está desactivado o la
-     * empresa está dada de baja. El que llama debe parar ahí: procesar un
-     * mensaje sin saber de quién es acaba creando datos huérfanos o, peor,
-     * datos en la empresa equivocada.
-     */
-    public function porCanal(string $canal, string $identificador): ?int
-    {
-        if ($canal === '' || $identificador === '') {
-            return null;
-        }
-
-        return Tenant::sinRestriccion(function () use ($canal, $identificador): ?int {
-            // tenant-ok: resolución de canal a empresa, previa a entrar en ella
-            $stmt = $this->db()->prepare(
-                'SELECT c.empresa_id
-                   FROM empresa_canales c
-                   JOIN empresas e ON e.id = c.empresa_id
-                  WHERE c.canal = ? AND c.identificador = ? AND c.activo = 1
-                    AND e.activo = 1 AND e.eliminado_en IS NULL
-                  LIMIT 1'
-            );
-            $stmt->execute([$canal, $identificador]);
-            $id = $stmt->fetchColumn();
-
-            return $id === false ? null : (int) $id;
-        });
-    }
-
     /** Métricas de la plataforma para el panel del propietario. */
     public function resumenPlataforma(): array
     {

@@ -87,8 +87,6 @@ class CitaController
                     ->execute([$meetLink, $citaId, Tenant::requireId()]);
             }
 
-            self::notificarWhatsApp($_POST, $fecha, $hora);
-
             echo json_encode(['ok' => true, 'id' => $citaId]);
             return;
         }
@@ -138,24 +136,5 @@ class CitaController
         $ramoCliente = (string) ((new ClientModel())->find($clienteId)['ramo'] ?? '');
 
         return $ramoCliente !== '' ? $ramoCliente : (string) array_key_first($activos);
-    }
-
-    private static function notificarWhatsApp(array $data, string $fecha, string $hora): void
-    {
-        $telefono = $data['telefono_cliente'] ?? '';
-        if (!$telefono || !class_exists('\WhatsApp360Service')) return;
-
-        $mensaje = "📋 *Tu cita fue registrada correctamente*\n\n"
-            . "📅 Fecha: {$fecha}\n"
-            . "🕐 Hora: {$hora}\n"
-            . "Un asesor se pondrá en contacto contigo.\n"
-            . "Gracias por confiar en " . CRM_MARCA . " 💙";
-
-        try {
-            $whatsapp = new \WhatsApp360Service();
-            $whatsapp->enviarMensaje($telefono, $mensaje);
-        } catch (\Throwable $e) {
-            error_log('WhatsApp error: ' . $e->getMessage());
-        }
     }
 }

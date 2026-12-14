@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Front controller: toda petición web que no sea un archivo estático o un
- * webhook pasa por aquí.
+ * Front controller: toda petición web que no sea un archivo estático pasa por
+ * aquí. El sitio es solo el CRM: no hay páginas públicas de venta.
  */
 
 use App\Security\SessionManager;
@@ -26,11 +26,9 @@ $router = new Router();
 use App\Controllers\{
     LoginController,
     LogoutController,
-    ClientController,
     CitaController,
     ConfigController,
     ExportController,
-    HorasOcupadasController,
     ActivityController,
     HealthController,
     EmpresaController,
@@ -38,21 +36,17 @@ use App\Controllers\{
     CatalogoController
 };
 use App\Controllers\FileController;
-use App\Controllers\VidaSolicitudController;
 
-$router->add('POST', '/api/vida-solicitud', VidaSolicitudController::class);
 $router->add('GET',  '/archivo',            FileController::class);
 
 // ── Rutas públicas ────────────────────────────────────────────────────────────
 // El subdominio abre directo en el login. Con sesión iniciada, login.php
-// manda a cada quien a su pantalla de inicio. El sitio público queda en /inicio.
+// manda a cada quien a su pantalla de inicio.
 $router->add('GET',  '/',           fn() => require view('public/login.php'));
-$router->add('GET',  '/inicio',     fn() => require view('public/landing.php'));
 $router->add('GET',  '/login',      fn() => require view('public/login.php'));
 $router->add('POST', '/login',      LoginController::class);
 $router->add('GET',  '/logout',     LogoutController::class);
 $router->add('POST', '/logout',     LogoutController::class);
-$router->add('GET',  '/formulario', fn() => require view('public/form_client.php'));
 
 // Activación de cuenta por invitación. Es pública porque quien la usa todavía
 // no tiene cuenta: el token del enlace es lo que autoriza, y sin uno válido la
@@ -60,44 +54,11 @@ $router->add('GET',  '/formulario', fn() => require view('public/form_client.php
 $router->add('GET',  '/registro',   fn() => require view('public/registro.php'));
 $router->add('POST', '/registro',   fn() => require view('public/registro.php'));
 
-// El blog vive fuera del CRM; si BLOG_URL no está configurada, /blog no existe.
-$router->add('GET', '/blog', function () {
-    $blog = (string) (getenv('BLOG_URL') ?: '');
-    if ($blog === '') {
-        http_response_code(404);
-        require view('errors/404.php');
-        return;
-    }
-    header('Location: ' . $blog, true, 302);
-    exit;
-});
-
-$router->add('GET', '/campana-vehicular', fn() => require view('public/campana_vehicular.php'));
-
-// ── Landings de seguros ───────────────────────────────────────────────────────
-$router->add('GET', '/seguros/autos',                   fn() => require view('public/seguros/autos.php'));
-$router->add('GET', '/seguros/vida',                    fn() => require view('public/seguros/vida.php'));
-$router->add('GET', '/seguros/gmm',                     fn() => require view('public/seguros/gmm.php'));
-$router->add('GET', '/seguros/gastos-medicos-mayores',  fn() => require view('public/seguros/gmm.php'));
-$router->add('GET', '/seguros/empresas',                fn() => require view('public/seguros/empresas.php'));
-$router->add('GET', '/seguros/corporativo',             fn() => require view('public/seguros/empresas.php'));
-$router->add('GET', '/autos',           fn() => require view('public/seguros/autos.php'));
-$router->add('GET', '/vida',            fn() => require view('public/seguros/vida.php'));
-$router->add('GET', '/gmm',             fn() => require view('public/seguros/gmm.php'));
-$router->add('GET', '/gastos-medicos',  fn() => require view('public/seguros/gmm.php'));
-$router->add('GET', '/empresas',        fn() => require view('public/seguros/empresas.php'));
-$router->add('GET', '/corporativo',     fn() => require view('public/seguros/empresas.php'));
-$router->add('GET', '/terminos',  fn() => require view('public/legales/terminos.php'));
-$router->add('GET', '/condiciones',  fn() => require view('public/legales/condiciones.php'));
-$router->add('GET', '/aviso-privacidad',  fn() => require view('public/legales/aviso-privacidad.php'));
-
-// ── Partials ──────────────────────────────────────────────────────────────────
-$router->add('GET', '/chat', fn() => require view('partials/_chat.php'));
+// Aviso de privacidad: lo exige la ley (LFPDPPP) para los datos que guarda el
+// CRM, y Meta lo pide como enlace obligatorio en los formularios de Lead Ads.
+$router->add('GET', '/aviso-privacidad', fn() => require view('public/aviso-privacidad.php'));
 
 // ── Webhooks externos (no requieren sesión) ───────────────────────────────────
-// Telegram entra directo a public/telegram/telegram_webhook.php (ver .htaccess).
-$router->add('GET',  '/whatsapp/webhook', fn() => require ROOT . '/public/whatsapp/whatsapp_webhook.php');
-$router->add('POST', '/whatsapp/webhook', fn() => require ROOT . '/public/whatsapp/whatsapp_webhook.php');
 $router->add('GET',  '/meta/webhook',     fn() => require ROOT . '/public/meta/meta_webhook.php');
 $router->add('POST', '/meta/webhook',     fn() => require ROOT . '/public/meta/meta_webhook.php');
 
@@ -111,8 +72,6 @@ $router->add('POST', '/clientes',         fn() => require view('clientes/index.p
 $router->add('GET',  '/cliente/:id',      fn() => require view('clientes/detalle.php'));
 $router->add('POST', '/cliente/:id',      fn() => require view('clientes/detalle.php'));
 
-$router->add('GET',  '/api/clientes',     ClientController::class);
-$router->add('POST', '/api/clientes',     ClientController::class);
 
 $router->add('GET',  '/cotizaciones',     fn() => require view('cotizaciones/index.php'));
 $router->add('POST', '/cotizaciones',     fn() => require view('cotizaciones/index.php'));
@@ -137,8 +96,6 @@ $router->add('GET',  '/equipo',           fn() => require view('equipo/index.php
 $router->add('GET',  '/plataforma/empresas', fn() => require view('plataforma/empresas.php'));
 
 // ── API / AJAX ────────────────────────────────────────────────────────────────
-$router->add('GET',  '/horas-ocupadas',     HorasOcupadasController::class);
-$router->add('GET',  '/api/horas-ocupadas', HorasOcupadasController::class);
 $router->add('GET',  '/api/config',         ConfigController::class);
 $router->add('POST', '/api/config',         ConfigController::class);
 $router->add('GET',  '/api/empresas',       EmpresaController::class);
@@ -154,8 +111,8 @@ $router->add('GET',  '/api/notificaciones', fn() => require view('api/notificaci
 $router->add('POST', '/api/notificaciones', fn() => require view('api/notificaciones.php'));
 
 // ── CSRF ──────────────────────────────────────────────────────────────────────
-// Todo POST lleva token, salvo las entradas que no tienen sesión que proteger
-// (formularios públicos de leads, webhooks) o que validan el suyo propio con
+// Todo POST lleva token, salvo el webhook de Meta (llega sin sesión y se
+// valida con su firma HMAC) y las dos entradas que validan el suyo propio con
 // un mensaje adaptado (login, activación de cuenta).
 $uri  = (string) preg_replace('#/+#', '/', '/' . ltrim((string) ($_SERVER['REQUEST_URI'] ?? '/'), '/'));
 $ruta = rtrim((string) parse_url($uri, PHP_URL_PATH), '/') ?: '/';
@@ -163,9 +120,6 @@ $ruta = rtrim((string) parse_url($uri, PHP_URL_PATH), '/') ?: '/';
 const RUTAS_POST_SIN_CSRF = [
     '/login',
     '/registro',
-    '/api/clientes',          // formulario público de cotización
-    '/api/vida-solicitud',    // formularios públicos de vida, GMM, empresas y campaña
-    '/whatsapp/webhook',
     '/meta/webhook',
 ];
 
