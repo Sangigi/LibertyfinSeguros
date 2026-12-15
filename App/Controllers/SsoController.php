@@ -122,6 +122,15 @@ final class SsoController
     {
         header('Content-Type: application/json; charset=utf-8');
 
+        // Solo JSON: otro sitio no puede mandarlo sin pasar por CORS (un
+        // formulario solo manda urlencoded, multipart o text/plain), así que
+        // nadie puede "meter" a una persona en una cuenta ajena desde fuera.
+        if (!str_starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json')) {
+            http_response_code(415);
+            echo json_encode(['ok' => false, 'msg' => 'Petición no válida.']);
+            exit;
+        }
+
         $datos  = json_decode((string) file_get_contents('php://input'), true);
         $codigo = is_array($datos) ? (string) ($datos['codigo'] ?? '') : '';
 
