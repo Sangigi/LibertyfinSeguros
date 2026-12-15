@@ -12,7 +12,9 @@ use PDO;
 /**
  * El plan de cada agencia: prueba, pagado, vencido.
  *
- * Hay UN solo plan (PLAN_NOMBRE, PLAN_PRECIO al mes). Una agencia que se
+ * Hay UN solo plan (PLAN_NOMBRE, PLAN_PRECIO al mes MÁS IVA, como todos los
+ * precios de Libertyfin; pagando anual, PLAN_MESES_GRATIS_ANUAL meses gratis).
+ * Lo que se cobra (monto) ya lleva el IVA. Una agencia que se
  * registra en la landing nace con PRUEBA_DIAS de prueba gratis; después paga
  * por meses. Las fechas son inclusivas: "hasta el 15" cubre todo el día 15.
  *
@@ -64,11 +66,18 @@ final class Suscripcion
         return max(1, min(90, $d));
     }
 
-    /** % de descuento al pagar 12 meses juntos (0 = sin descuento). */
-    public static function descuentoAnual(): float
+    /** Meses que no se cobran al pagar el año completo (la landing dice "2 meses gratis"). */
+    public static function mesesGratisAnual(): int
     {
-        $d = (float) (getenv('PLAN_DESCUENTO_ANUAL') ?: 0);
-        return max(0.0, min(50.0, $d));
+        $m = getenv('PLAN_MESES_GRATIS_ANUAL');
+        return max(0, min(6, $m === false || $m === '' ? 2 : (int) $m));
+    }
+
+    /** Tasa de IVA en % que se suma al precio (PLAN_IVA; 0 = el precio ya lo incluye). */
+    public static function iva(): float
+    {
+        $i = getenv('PLAN_IVA');
+        return max(0.0, min(30.0, $i === false || $i === '' ? 16.0 : (float) $i));
     }
 
     /** Tope de usuarios de una agencia (0 = sin tope). */
@@ -78,18 +87,23 @@ final class Suscripcion
     }
 
     /**
-     * Lo que se puede pagar de una vez.
+     * Lo que se puede pagar de una vez. 'monto' es lo que se cobra, con IVA.
      *
-     * @return array<string,array{meses:int,monto:float,nombre:string}>
+     * @return array<string,array{meses:int,subtotal:float,iva:float,monto:float,nombre:string}>
      */
     public static function periodos(): array
     {
         $precio = self::precio();
-        $anual  = round($precio * 12 * (1 - self::descuentoAnual() / 100), 2);
+        $tasa   = self::iva() / 100;
+        $linea  = static function (int $meses, float $subtotal, string $nombre) use ($tasa): array {
+            $subtotal = round($subtotal, 2);
+            $iva      = round($subtotal * $tasa, 2);
+            return ['meses' => $meses, 'subtotal' => $subtotal, 'iva' => $iva, 'monto' => round($subtotal + $iva, 2), 'nombre' => $nombre];
+        };
 
         return [
-            'mensual' => ['meses' => 1,  'monto' => $precio, 'nombre' => self::nombrePlan() . ' · mensual'],
-            'anual'   => ['meses' => 12, 'monto' => $anual,  'nombre' => self::nombrePlan() . ' · anual'],
+            'mensual' => $linea(1, $precio, self::nombrePlan() . ' · mensual'),
+            'anual'   => $linea(12, $precio * (12 - self::mesesGratisAnual()), self::nombrePlan() . ' · anual'),
         ];
     }
 
@@ -97,12 +111,13 @@ final class Suscripcion
     public static function plan(): array
     {
         return [
-            'clave'           => self::CLAVE_PLAN,
-            'nombre'          => self::nombrePlan(),
-            'precio'          => self::precio(),
-            'prueba_dias'     => self::diasPrueba(),
-            'descuento_anual' => self::descuentoAnual(),
-            'periodos'        => self::periodos(),
+            'clave'              => self::CLAVE_PLAN,
+            'nombre'             => self::nombrePlan(),
+            'precio'             => self::precio(),          // al mes, SIN IVA (como lo enseña la landing)
+            'iva'                => self::iva(),
+            'meses_gratis_anual' => self::mesesGratisAnual(),
+            'prueba_dias'        => self::diasPrueba(),
+            'periodos'           => self::periodos(),
         ];
     }
 
@@ -211,7 +226,7 @@ final class Suscripcion
         $cuando  = $vence ? ' el ' . date('d/m/Y', strtotime($vence)) : '';
         $msg     = 'Tu plan venció' . $cuando . '. Puedes consultar tu información, pero para capturar '
                  . 'o modificar necesitas renovar.';
-        $pagar   = \App\Support\Landing::url('mi-cuenta/');
+        $pagar   = \App\Support\Landing::url('acceso/seguros/?ir=pagar');
         $esDueno = SessionManager::getRole() === Roles::SUPERADMIN;
 
         $esJson = str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'json')

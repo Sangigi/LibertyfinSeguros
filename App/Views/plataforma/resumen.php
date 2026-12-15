@@ -125,8 +125,8 @@ $barras = static function (array $filas) use ($h): string {
         <h2>Ventas de la plataforma</h2>
 
         <div class="ven-kpis">
-            <div class="ven-kpi"><b><?= $mx($pl['mrr']) ?></b><span>Ingreso mensual recurrente</span><small>Agencias pagando, prorrateado por mes</small></div>
-            <div class="ven-kpi"><b><?= $mx((float) $pl['ingreso_mes']) ?></b><span>Cobrado este mes</span></div>
+            <div class="ven-kpi"><b><?= $mx($pl['mrr']) ?></b><span>Ingreso mensual recurrente</span><small>Agencias pagando, prorrateado por mes, con IVA</small></div>
+            <div class="ven-kpi"><b><?= $mx((float) $pl['ingreso_mes']) ?></b><span>Cobrado este mes</span><small>Con IVA</small></div>
             <div class="ven-kpi"><b><?= $mx((float) $pl['ingreso_12m']) ?></b><span>Cobrado en 12 meses</span></div>
             <div class="ven-kpi"><b><?= (int) $pl['estados'][Suscripcion::ACTIVA] ?></b><span>Agencias pagando</span></div>
             <div class="ven-kpi"><b><?= (int) $pl['estados'][Suscripcion::PRUEBA] ?></b><span>En prueba</span></div>

@@ -83,7 +83,7 @@ if ($_planEmpresa) {
         $_plan = null;   // migración 011 pendiente: sin aviso
     }
 }
-$_planPagar = \App\Support\Landing::url('mi-cuenta/');
+$_planPagar = \App\Support\Landing::url('acceso/seguros/?ir=pagar');
 
 $_adminTabsSA = array_merge($_adminTabs, [
     'cotizaciones'  => ['bi-file-earmark-text-fill', 'Cotizaciones'],

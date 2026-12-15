@@ -47,8 +47,9 @@ putenv('EMPRESA_TELEFONO=');
 
 // ── Plan y prueba gratis ──────────────────────────────────────────────────────
 putenv('PLAN_NOMBRE=Libertyfin Seguros');
-putenv('PLAN_PRECIO=799');          // pesos al mes; es lo que se cobra (el POS no decide el monto)
-putenv('PLAN_DESCUENTO_ANUAL=0');   // % de descuento al pagar 12 meses juntos
+putenv('PLAN_PRECIO=799');          // pesos al mes MÁS IVA, como lo muestra la landing (el POS no decide el monto)
+putenv('PLAN_IVA=16');              // % que se suma al cobrar; 0 = PLAN_PRECIO ya incluye IVA
+putenv('PLAN_MESES_GRATIS_ANUAL=2');// pagando 12 meses se cobran 10 ("2 meses gratis", como dice la landing)
 putenv('PLAN_MAX_USUARIOS=0');      // usuarios por agencia; 0 = sin tope
 putenv('PRUEBA_DIAS=14');           // días de prueba gratis al registrarse
 putenv('REGISTROS_DIA_MAX=100');    // altas por día en toda la plataforma (freno ante robots)

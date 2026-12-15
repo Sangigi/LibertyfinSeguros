@@ -92,7 +92,7 @@ Tenant::sinRestriccion(static function () use ($log): void {
             (string) $e['nombre'],
             $tipo,
             (string) $s['vence'],
-            Landing::url('mi-cuenta/')
+            Landing::url('acceso/seguros/?ir=pagar')
         );
         $marcar->execute([$marca, (int) $e['id']]);
         $enviados++;
