@@ -83,6 +83,8 @@ class EmpresaController
             'estado'    => self::cambiarEstado($input),
             'eliminar'  => self::eliminar($input),
             'entrar'    => self::entrar($input),
+            'pago'      => self::pagoManual($input),
+            'prueba'    => self::fijarPrueba($input),
             default     => self::responder(400, ['ok' => false, 'msg' => 'Acción desconocida.']),
         };
     }
@@ -272,6 +274,78 @@ class EmpresaController
         SessionManager::entrarAEmpresa($id);
 
         self::responder(200, ['ok' => true, 'msg' => 'Dentro de la empresa.', 'empresa_id' => $id]);
+    }
+
+    // ── Plan de la agencia ────────────────────────────────────────────────────
+
+    /**
+     * Pago registrado a mano (transferencia directa, efectivo, cortesía). Suma
+     * los meses igual que un pago del POS. Monto vacío = cortesía, sin cobro.
+     */
+    private static function pagoManual(array $input): void
+    {
+        if (!SessionManager::puede(Roles::EMPRESAS_EDITAR)) {
+            self::responder(403, ['ok' => false, 'msg' => 'Sin permisos.']);
+            return;
+        }
+
+        $id    = (int) ($input['id'] ?? 0);
+        $meses = (int) ($input['meses'] ?? 0);
+        $monto = trim((string) ($input['monto'] ?? ''));
+
+        if ($id <= 0 || $meses < 1 || $meses > 36) {
+            self::responder(422, ['ok' => false, 'msg' => 'Indica la empresa y de 1 a 36 meses.']);
+            return;
+        }
+        if ($monto !== '' && (!is_numeric($monto) || (float) $monto < 0)) {
+            self::responder(422, ['ok' => false, 'msg' => 'El monto no es válido.']);
+            return;
+        }
+
+        try {
+            $pago = \App\Services\Suscripcion::aplicarPago(\Database\Connection::getConnection(), $id, $meses, [
+                'origen'         => 'manual',
+                'metodo'         => mb_substr(trim((string) ($input['metodo'] ?? '')), 0, 16) ?: null,
+                'monto'          => $monto === '' ? null : (float) $monto,
+                'referencia'     => trim((string) ($input['referencia'] ?? '')) ?: null,
+                'registrado_por' => SessionManager::getAgentId(),
+                'nota'           => trim((string) ($input['nota'] ?? '')) ?: null,
+            ]);
+        } catch (\Throwable $e) {
+            error_log('[EmpresaController] pago manual: ' . $e->getMessage());
+            self::responder(500, ['ok' => false, 'msg' => 'No se pudo registrar el pago.']);
+            return;
+        }
+
+        self::responder(200, [
+            'ok'  => true,
+            'msg' => 'Pago registrado: cubre del ' . date('d/m/Y', strtotime($pago['cubre_desde']))
+                   . ' al ' . date('d/m/Y', strtotime($pago['cubre_hasta'])) . '.',
+        ]);
+    }
+
+    /** Fija el último día de la prueba gratis (para alargarla o terminarla). */
+    private static function fijarPrueba(array $input): void
+    {
+        if (!SessionManager::puede(Roles::EMPRESAS_EDITAR)) {
+            self::responder(403, ['ok' => false, 'msg' => 'Sin permisos.']);
+            return;
+        }
+
+        $id    = (int) ($input['id'] ?? 0);
+        $hasta = (string) ($input['hasta'] ?? '');
+
+        if ($id <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta)) {
+            self::responder(422, ['ok' => false, 'msg' => 'Indica la fecha como AAAA-MM-DD.']);
+            return;
+        }
+
+        $ok = \App\Services\Suscripcion::fijarPrueba(\Database\Connection::getConnection(), $id, $hasta);
+
+        self::responder($ok ? 200 : 500, [
+            'ok'  => $ok,
+            'msg' => $ok ? 'Prueba hasta el ' . date('d/m/Y', strtotime($hasta)) . '.' : 'No se pudo guardar.',
+        ]);
     }
 
     // ── Utilidades ────────────────────────────────────────────────────────────

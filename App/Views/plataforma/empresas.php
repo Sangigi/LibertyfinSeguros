@@ -30,6 +30,7 @@ $activa    = SessionManager::getEmpresaId();
 $puedeCrear    = SessionManager::puede(Roles::EMPRESAS_CREAR);
 $puedeSuspender= SessionManager::puede(Roles::EMPRESAS_SUSPENDER);
 $puedeEntrar   = SessionManager::puede(Roles::EMPRESAS_ENTRAR);
+$puedeEditar   = SessionManager::puede(Roles::EMPRESAS_EDITAR);
 
 $pageTitle = 'Empresas';
 $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -116,7 +117,7 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                         <?php foreach ($planes as $clave => $cfg): ?>
                             <option value="<?= $h((string) $clave) ?>">
                                 <?= $h((string) ($cfg['label'] ?? ucfirst((string) $clave))) ?>
-                                — hasta <?= (int) ($cfg['max_usuarios'] ?? 0) ?> usuarios
+                                — <?= (int) ($cfg['max_usuarios'] ?? 0) > 0 ? 'hasta ' . (int) $cfg['max_usuarios'] . ' usuarios' : 'sin tope de usuarios' ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -171,6 +172,7 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                     <th>Plan</th>
                     <th>Usuarios</th>
                     <th>Estado</th>
+                    <th>Suscripción</th>
                     <th style="text-align:right">Acciones</th>
                 </tr>
             </thead>
@@ -179,6 +181,8 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                 $id      = (int) $e['id'];
                 $esActiva= (int) ($e['activo'] ?? 0) === 1;
                 $aqui    = $activa === $id;
+                $sus     = \App\Services\Suscripcion::estadoDe($e);
+                $susCss  = ['prueba' => 'plat-aqui', 'activa' => 'plat-on', 'vencida' => 'plat-off'][$sus['estado']] ?? '';
             ?>
                 <tr>
                     <td>
@@ -190,11 +194,20 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                     </td>
                     <td><?= $h((string) ($e['plan'] ?? '')) ?></td>
                     <?php // listar() ya trae el conteo: pedirlo por fila sería una consulta por empresa ?>
-                    <td><?= (int) ($e['usuarios'] ?? 0) ?> / <?= (int) ($e['max_usuarios'] ?? 0) ?></td>
+                    <td><?= (int) ($e['usuarios'] ?? 0) ?> / <?= (int) ($e['max_usuarios'] ?? 0) > 0 ? (int) $e['max_usuarios'] : '∞' ?></td>
                     <td>
                         <span class="plat-badge <?= $esActiva ? 'plat-on' : 'plat-off' ?>">
                             <?= $esActiva ? 'Activa' : 'Suspendida' ?>
                         </span>
+                    </td>
+                    <td>
+                        <span class="plat-badge <?= $susCss ?>"><?= $h($sus['etiqueta']) ?></span>
+                        <?php if ($sus['vence']): ?>
+                            <div style="color:#94a3b8;font-size:12px">hasta <?= $h(date('d/m/Y', strtotime($sus['vence']))) ?></div>
+                        <?php endif; ?>
+                        <?php if (($e['origen'] ?? '') === 'landing'): ?>
+                            <div style="color:#94a3b8;font-size:12px">desde la landing</div>
+                        <?php endif; ?>
                     </td>
                     <td style="text-align:right;white-space:nowrap">
                         <?php if ($puedeEntrar && $esActiva && !$aqui): ?>
@@ -202,6 +215,10 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                         <?php endif; ?>
                         <?php if ($aqui): ?>
                             <button class="plat-btn" data-accion="entrar" data-id="0">Salir</button>
+                        <?php endif; ?>
+                        <?php if ($puedeEditar): ?>
+                            <button class="plat-btn" data-accion="pago" data-id="<?= $id ?>" data-nombre="<?= $h((string) $e['nombre']) ?>">Registrar pago</button>
+                            <button class="plat-btn" data-accion="prueba" data-id="<?= $id ?>" data-nombre="<?= $h((string) $e['nombre']) ?>" data-hasta="<?= $h((string) ($e['prueba_hasta'] ?? '')) ?>">Prueba</button>
                         <?php endif; ?>
                         <?php if ($puedeSuspender): ?>
                             <button class="plat-btn"
@@ -215,7 +232,7 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                 </tr>
             <?php endforeach; ?>
             <?php if ($empresas === []): ?>
-                <tr><td colspan="5" style="color:#94a3b8">Todavía no hay empresas.</td></tr>
+                <tr><td colspan="6" style="color:#94a3b8">Todavía no hay empresas.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>
@@ -284,6 +301,25 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                 }
             }
 
+            if (accion === 'pago') {
+                const meses = prompt('Pago de ' + btn.dataset.nombre + '\n¿Cuántos meses cubre? (1 a 36)', '1');
+                if (meses === null) return;
+                const monto = prompt('Monto pagado en pesos (vacío = cortesía, sin cobro)', '');
+                if (monto === null) return;
+                const referencia = prompt('Referencia o folio (opcional)', '');
+                if (referencia === null) return;
+                cuerpo.meses = Number(meses);
+                cuerpo.monto = monto.trim();
+                cuerpo.referencia = referencia.trim();
+                cuerpo.metodo = 'manual';
+            }
+
+            if (accion === 'prueba') {
+                const hasta = prompt('Prueba de ' + btn.dataset.nombre + '\nÚltimo día de la prueba (AAAA-MM-DD)', btn.dataset.hasta || '');
+                if (hasta === null) return;
+                cuerpo.hasta = hasta.trim();
+            }
+
             btn.disabled = true;
             const { ok, data } = await llamar(cuerpo);
 
@@ -293,6 +329,7 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                 if (accion === 'entrar' && cuerpo.id > 0) {
                     location.href = '/admin?tab=resumen';
                 } else {
+                    if (data.msg && (accion === 'pago' || accion === 'prueba')) alert(data.msg);
                     location.reload();
                 }
                 return;

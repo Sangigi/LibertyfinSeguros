@@ -1,6 +1,15 @@
 Options -Indexes
 RewriteEngine On
 
+# ── Cabecera Authorization ────────────────────────────────────────────────────
+# Con PHP como CGI/FastCGI (lo normal en cPanel) Apache se la come, y la API de
+# la landing (/api/landing) la necesita para el token de cuenta (Bearer).
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # ── HTTPS ─────────────────────────────────────────────────────────────────────
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]

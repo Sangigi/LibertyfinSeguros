@@ -100,11 +100,15 @@ final class EmpresaPublica
     }
 
     /**
-     * Empresa por defecto de la plataforma: la de menor id activa.
+     * Empresa por defecto de la plataforma, para un lead que no dice de quién es.
      *
-     * No es un número mágico ni una constante a mano porque el id 1 puede
-     * desaparecer (empresa suspendida o borrada) y entonces los leads sin
-     * slug tienen que seguir cayendo en algún sitio real.
+     * Con agencias que se registran solas, "la de menor id" sería meter los
+     * leads de un formulario sin asignar en la cartera de una agencia
+     * cualquiera: datos de un cliente en manos de otra empresa. Por eso:
+     *   - si META_EMPRESA_POR_DEFECTO dice una empresa activa, esa;
+     *   - si en toda la plataforma hay UNA sola empresa activa, esa;
+     *   - si no, no hay empresa por defecto y el lead se queda sin asignar
+     *     (queda en el log para mapear su formulario).
      */
     public static function porDefecto(): int
     {
@@ -112,18 +116,27 @@ final class EmpresaPublica
             return self::$porDefecto;
         }
 
-        $id = Connection::getConnection()->query(
-            'SELECT MIN(id) FROM empresas WHERE activo = 1 AND eliminado_en IS NULL'
-        )->fetchColumn();
+        $db = Connection::getConnection();
 
-        if ($id === false || (int) $id <= 0) {
+        $configurada = (int) (getenv('META_EMPRESA_POR_DEFECTO') ?: 0);
+        if ($configurada > 0 && self::existeActiva($configurada)) {
+            return self::$porDefecto = $configurada;
+        }
+
+        // tenant-ok: conteo de plataforma para decidir si hay una sola empresa
+        $ids = $db->query(
+            'SELECT id FROM empresas WHERE activo = 1 AND eliminado_en IS NULL ORDER BY id LIMIT 2'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+
+        if (count($ids) !== 1) {
             throw new \RuntimeException(
-                'No hay ninguna empresa activa en la plataforma: no se puede '
-                . 'asignar una petición pública a ninguna empresa.'
+                'Petición pública sin empresa: hay ' . (count($ids) === 0 ? 'cero' : 'varias')
+                . ' empresas activas y META_EMPRESA_POR_DEFECTO no está definida. '
+                . 'Asigna el formulario o la página de Meta a su empresa (meta_form_empresa_* / meta_page_empresa_*).'
             );
         }
 
-        return self::$porDefecto = (int) $id;
+        return self::$porDefecto = (int) $ids[0];
     }
 
     /**
