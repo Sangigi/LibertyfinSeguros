@@ -30,13 +30,37 @@ putenv('DB_PASS=');
 putenv('DB_TIMEZONE=-06:00');   // hora de CDMX para NOW() en MySQL; vacío = la del servidor
 putenv('DB_PERSISTENT=0');      // 1 solo si tu servidor lo recomienda
 
-// ── Empresa inicial (solo la usa la migración 000 en una base vacía) ──────────
-putenv('EMPRESA_NOMBRE=');          // p. ej. LibertyFin
+// ── Dueño de la plataforma ────────────────────────────────────────────────────
+// La cuenta dueña de todo (rol propietario) NO va aquí: se crea una vez con
+//   php bin/crear-usuario.php --rol=propietario
+// Ve el panel de Ventas y todas las agencias. Las agencias se registran solas
+// desde la landing de Libertyfin.
+putenv('EMPRESA_RAZON_SOCIAL=');    // razón social de quien opera la plataforma: es el responsable en el aviso de privacidad
+
+// Empresa inicial (OPCIONAL, solo la usa la migración 000 en una base vacía).
+// Vacío = la base nace sin agencias. Si se llena, se crea la empresa 1, sin vencimiento.
+putenv('EMPRESA_NOMBRE=');
 putenv('EMPRESA_SLUG=');            // vacío = se genera del nombre
-putenv('EMPRESA_RAZON_SOCIAL=');    // también aparece como responsable en el aviso de privacidad
 putenv('EMPRESA_RFC=');
 putenv('EMPRESA_CORREO=');
 putenv('EMPRESA_TELEFONO=');
+
+// ── Plan y prueba gratis ──────────────────────────────────────────────────────
+putenv('PLAN_NOMBRE=Libertyfin Seguros');
+putenv('PLAN_PRECIO=799');          // pesos al mes; es lo que se cobra (el POS no decide el monto)
+putenv('PLAN_DESCUENTO_ANUAL=0');   // % de descuento al pagar 12 meses juntos
+putenv('PLAN_MAX_USUARIOS=0');      // usuarios por agencia; 0 = sin tope
+putenv('PRUEBA_DIAS=14');           // días de prueba gratis al registrarse
+putenv('REGISTROS_DIA_MAX=100');    // altas por día en toda la plataforma (freno ante robots)
+
+// ── Landing de Libertyfin (registro, inicio de sesión único y pagos) ───────────
+// Genera cada secreto con:  php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+putenv('LANDING_URL=https://libertyfin.com.mx/');
+putenv('LANDING_CLIENTE=libertyfin');
+putenv('LANDING_SECRETO=');         // EL MISMO que 'secreto' en includes/seguros-config.php de la landing
+putenv('LANDING_VOLVER=https://libertyfin.com.mx/acceso/seguros/');  // a dónde puede volver el SSO; varias separadas por coma
+putenv('LANDING_COOKIE_DOMINIO=.libertyfin.com.mx');  // aviso lf_seguros para el salto silencioso; vacío = sin aviso
+putenv('COBRO_SECRETO=');           // EL MISMO que 'seguros' => 'secreto' en app/config/integraciones.php del POS
 
 // ── Correo (SMTP) ─────────────────────────────────────────────────────────────
 putenv('SMTP_HOST=');
@@ -51,6 +75,10 @@ putenv('SMTP_FROM_NAME=CRM Seguros');
 putenv('META_VERIFY_TOKEN=');
 putenv('META_APP_SECRET=');
 putenv('META_PAGE_ACCESS_TOKEN=');
+// Agencia que recibe los leads de un formulario que no está asignado a ninguna
+// (meta_form_empresa_* / meta_page_empresa_*). Vacío = esos leads no se asignan
+// a nadie y quedan en el log; con varias agencias, nunca caen en una al azar.
+putenv('META_EMPRESA_POR_DEFECTO=');
 
 // ── iDrive e2 (almacenamiento S3 de expedientes) ──────────────────────────────
 putenv('IDRIVE_ENDPOINT=');            // sin https://, p. ej. s3.us-west-2.idrivee2.com

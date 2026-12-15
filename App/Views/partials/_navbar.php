@@ -57,7 +57,7 @@ if ($_propietarioEnEmpresa) {
 }
 
 $_inicio = match (true) {
-    $_agenteRol === 'propietario' && !$_propietarioEnEmpresa => '/plataforma/empresas',
+    $_agenteRol === 'propietario' && !$_propietarioEnEmpresa => '/plataforma',
     $_isCoord || $_isSuperadmin                               => '/admin?tab=resumen',
     default                                                    => '/dashboard',
 };
@@ -73,6 +73,18 @@ $_adminTabs = [
     'emision'       => ['bi-file-earmark-check-fill', 'Emisión'],
     'renovaciones'  => ['bi-arrow-clockwise', 'Renovaciones'],
 ];
+// Estado del plan de la agencia (prueba, pagado, vencido) para el aviso del menú.
+$_plan = null;
+$_planEmpresa = \App\Security\Tenant::hayContexto() ? \App\Security\Tenant::id() : SessionManager::getEmpresaId();
+if ($_planEmpresa) {
+    try {
+        $_plan = \App\Services\Suscripcion::deEmpresa((int) $_planEmpresa)['suscripcion'] ?? null;
+    } catch (\Throwable $e) {
+        $_plan = null;   // migración 011 pendiente: sin aviso
+    }
+}
+$_planPagar = \App\Support\Landing::url('mi-cuenta/');
+
 $_adminTabsSA = array_merge($_adminTabs, [
     'cotizaciones'  => ['bi-file-earmark-text-fill', 'Cotizaciones'],
     'configuracion' => ['bi-gear-fill',              'Configuración'],
@@ -212,6 +224,23 @@ $_adminTabsSA = array_merge($_adminTabs, [
 }
 
 /* Footer / Usuario */
+.sidebar-plan {
+    margin: 0 10px 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: rgba(255,255,255,.85);
+    background: rgba(255,255,255,.07);
+    flex-shrink: 0;
+}
+.sidebar-plan strong { display: block; color: #fff; font-size: 12.5px; }
+.sidebar-plan a {
+    display: inline-block; margin-top: 6px; color: #0f172a; background: #fff;
+    padding: 4px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;
+}
+.sidebar-plan.vencida { background: rgba(239,68,68,.22); }
+.sidebar-plan.pronto  { background: rgba(234,179,8,.20); }
 .sidebar-footer {
     padding: 14px 10px;
     border-top: 1px solid rgba(255,255,255,.08);
@@ -551,6 +580,10 @@ button.sidebar-link {
             <?php endif; ?>
 
             <?php if ($_puedeEmpresas): ?>
+            <a href="/plataforma" class="sidebar-link <?php echo _navActive('/plataforma', $_uri); ?>">
+                <i class="bi bi-graph-up-arrow"></i>
+                Ventas
+            </a>
             <a href="/plataforma/empresas" class="sidebar-link <?php echo _navActive('/plataforma/empresas', $_uri); ?>">
                 <i class="bi bi-building"></i>
                 Empresas
@@ -559,6 +592,34 @@ button.sidebar-link {
         <?php endif; ?>
 
     </nav>
+
+    <?php
+    // Aviso del plan: en prueba, por vencer o vencido. Con plan pagado y
+    // lejos del vencimiento no se enseña nada.
+    if ($_plan !== null):
+        $_puedePagar = $_agenteRol === 'superadmin';
+        $_dias = (int) ($_plan['dias'] ?? 0);
+        $_vence = $_plan['vence'] ? date('d/m/Y', strtotime($_plan['vence'])) : '';
+        if ($_plan['estado'] === 'vencida'): ?>
+    <div class="sidebar-plan vencida">
+        <strong>Plan vencido · solo lectura</strong>
+        Puedes consultar todo, pero no capturar.
+        <?php if ($_puedePagar): ?><br><a href="<?= e($_planPagar) ?>">Renovar plan</a><?php endif; ?>
+    </div>
+        <?php elseif ($_plan['estado'] === 'prueba'): ?>
+    <div class="sidebar-plan <?= $_dias <= 3 ? 'pronto' : '' ?>">
+        <strong>Prueba gratis</strong>
+        <?= $_dias === 1 ? 'Hoy es tu último día.' : 'Te quedan ' . $_dias . ' días (hasta el ' . e($_vence) . ').' ?>
+        <?php if ($_puedePagar): ?><br><a href="<?= e($_planPagar) ?>">Contratar plan</a><?php endif; ?>
+    </div>
+        <?php elseif ($_plan['estado'] === 'activa' && $_dias <= 5): ?>
+    <div class="sidebar-plan pronto">
+        <strong>Tu plan vence pronto</strong>
+        <?= $_dias === 1 ? 'Vence hoy.' : 'Vence el ' . e($_vence) . '.' ?>
+        <?php if ($_puedePagar): ?><br><a href="<?= e($_planPagar) ?>">Renovar plan</a><?php endif; ?>
+    </div>
+        <?php endif;
+    endif; ?>
 
     <!-- Usuario y cierre de sesión -->
     <div class="sidebar-footer">

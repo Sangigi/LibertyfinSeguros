@@ -201,6 +201,21 @@ class SessionManager
         return isset($_SESSION['agente_id'], $_SESSION['agente']);
     }
 
+    /**
+     * ¿Hay una sesión abierta que requireAuth() aceptaría? Lo mismo, pero sin
+     * redirigir ni cerrar nada: lo usa /sso para decidir si pide el login.
+     */
+    public static function sesionVigente(): bool
+    {
+        self::start();
+
+        return self::isAuthenticated()
+            && !(isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY']) > self::TIMEOUT)
+            && !self::sesionSinEmpresa()
+            && self::validateFingerprint()
+            && self::empresaOperativa();
+    }
+
     public static function requireAuth(string $loginPath = '/login'): void
     {
         self::start();
@@ -277,6 +292,7 @@ class SessionManager
     {
         return self::isPropietario()
             && !Tenant::hayContexto()
+            && $ruta !== '/plataforma'
             && !str_starts_with($ruta, '/plataforma/')
             && $ruta !== '/equipo';
     }
@@ -383,6 +399,11 @@ class SessionManager
 
         Tenant::desdeSesion();
 
+        // Aviso para la landing (salto silencioso): "aquí hay sesión".
+        if ($_SESSION[Tenant::SESSION_KEY] !== null) {
+            \App\Support\Landing::avisoSesion(true);
+        }
+
         SecurityLogger::log('login_ok', [
             'agente_id'  => (int)$agente['id'],
             'correo'     => $agente['correo'],
@@ -440,6 +461,7 @@ class SessionManager
         self::start();
         session_unset();
         session_destroy();
+        \App\Support\Landing::avisoSesion(false);
 
         if (ini_get('session.use_cookies')) {
             $p = session_get_cookie_params();

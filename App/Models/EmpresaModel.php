@@ -48,6 +48,9 @@ class EmpresaModel extends BaseModel
         'basico'    => ['label' => 'Básico',    'max_usuarios' => 10],
         'profesional' => ['label' => 'Profesional', 'max_usuarios' => 50],
         'ilimitado' => ['label' => 'Ilimitado', 'max_usuarios' => 999],
+        // El plan único de las agencias que se registran desde la landing.
+        // 0 usuarios = sin tope (o el que diga PLAN_MAX_USUARIOS al darla de alta).
+        'seguros'   => ['label' => 'Libertyfin Seguros', 'max_usuarios' => 0],
     ];
 
     // ── Lectura ───────────────────────────────────────────────────────────────
@@ -62,6 +65,7 @@ class EmpresaModel extends BaseModel
     {
         $sql = 'SELECT e.id, e.nombre, e.slug, e.rfc, e.correo_contacto, e.telefono,
                        e.plan, e.max_usuarios, e.activo, e.creado_en,
+                       e.prueba_hasta, e.pagado_hasta, e.origen, e.contacto_nombre,
                        (SELECT COUNT(*) FROM agentes a
                          WHERE a.empresa_id = e.id AND COALESCE(a.activo,1) = 1) AS usuarios,
                        (SELECT COUNT(*) FROM clientes c
@@ -187,7 +191,7 @@ class EmpresaModel extends BaseModel
             $plan = 'basico';
         }
 
-        $maxUsuarios = isset($datos['max_usuarios']) && (int) $datos['max_usuarios'] > 0
+        $maxUsuarios = isset($datos['max_usuarios']) && (int) $datos['max_usuarios'] >= 0 && $datos['max_usuarios'] !== ''
             ? (int) $datos['max_usuarios']
             : self::PLANES[$plan]['max_usuarios'];
 

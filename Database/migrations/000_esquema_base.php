@@ -24,12 +24,12 @@ declare(strict_types=1);
  * Solo actúa si la base está vacía (no existe `agentes`). En una base que ya
  * tiene el CRM no toca nada: se registra como aplicada y listo.
  *
- * Empresa inicial:
+ * Empresa inicial (opcional):
  *
- * En una base vacía siembra la empresa 1 con los datos de .env.php
- * (EMPRESA_NOMBRE, EMPRESA_SLUG, …). Así la migración 005 ya no crea
- * una empresa genérica por defecto, y los formularios públicos tienen a qué empresa
- * asignar sus leads desde el primer minuto.
+ * Las agencias se registran solas desde la landing de Libertyfin, así que
+ * una base nueva puede empezar sin ninguna. Si EMPRESA_NOMBRE está en
+ * .env.php se siembra además la empresa 1 con esos datos (EMPRESA_SLUG,
+ * EMPRESA_RAZON_SOCIAL, …), sin vencimiento.
  */
 
 use Database\SchemaHelper;
@@ -43,13 +43,6 @@ return [
         }
 
         $nombre = trim((string) (getenv('EMPRESA_NOMBRE') ?: ''));
-        if ($nombre === '') {
-            throw new RuntimeException(
-                'Base vacía: define EMPRESA_NOMBRE (y opcionalmente EMPRESA_SLUG, '
-                . 'EMPRESA_RAZON_SOCIAL, EMPRESA_RFC, EMPRESA_CORREO, EMPRESA_TELEFONO) '
-                . 'en .env.php antes de migrar. Es la empresa a la que caen los leads públicos.'
-            );
-        }
 
         // DDL de producción sin datos, en el orden de phpMyAdmin:
         // tablas → índices → AUTO_INCREMENT → llaves foráneas.
@@ -876,6 +869,10 @@ SQL,
 
         foreach ($ddl as $sql) {
             $db->exec($sql);
+        }
+
+        if ($nombre === '') {
+            return; // Sin empresa inicial: llegarán desde la landing.
         }
 
         $slug = trim((string) (getenv('EMPRESA_SLUG') ?: ''));

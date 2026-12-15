@@ -70,7 +70,8 @@ function toggleEye() {
 /* ── SUBMIT ────────────────────────────────────────────────────── */
 
 /** Rutas permitidas como destino post-login (lista blanca client-side). */
-const ALLOWED_REDIRECTS = ['/dashboard', '/admin', '/admin?tab=resumen'];
+// /sso?continuar=1: volver a la landing después de entrar (SSO a medias).
+const ALLOWED_REDIRECTS = ['/dashboard', '/admin', '/admin?tab=resumen', '/plataforma', '/plataforma/empresas', '/sso'];
 
 /**
  * Valida que el destino recibido del servidor sea una ruta conocida y relativa.

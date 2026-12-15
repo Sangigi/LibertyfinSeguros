@@ -31,6 +31,7 @@ class LoginController
         '/admin',
         '/admin?tab=resumen',
         '/plataforma/empresas',
+        '/plataforma',
     ];
 
     public static function handle(): void
@@ -94,7 +95,9 @@ class LoginController
             RateLimiter::clear($correo, $ip);
             SessionManager::login($agente);
 
-            $destino = self::safeRedirect($agente['rol'] ?? 'asesor');
+            // Si venía de la landing (SSO a medias), se continúa allá; si no,
+            // a su pantalla de inicio. Ninguno de los dos sale de la petición.
+            $destino = SsoController::destinoPendiente() ?? self::safeRedirect($agente['rol'] ?? 'asesor');
 
             if ($esAjax) {
                 header('Content-Type: application/json');
@@ -121,7 +124,7 @@ class LoginController
     {
         // El propietario no pertenece a ninguna empresa: entra eligiendo una.
         $destino = match (true) {
-            $rol === 'propietario'                                               => '/plataforma/empresas',
+            $rol === 'propietario'                                               => '/plataforma',
             in_array($rol, ['coordinador', 'administrador', 'superadmin'], true) => '/admin?tab=resumen',
             default                                                              => '/dashboard',
         };

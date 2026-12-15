@@ -33,7 +33,9 @@ use App\Controllers\{
     HealthController,
     EmpresaController,
     InvitacionController,
-    CatalogoController
+    CatalogoController,
+    SsoController,
+    LandingApiController
 };
 use App\Controllers\FileController;
 
@@ -53,6 +55,15 @@ $router->add('POST', '/logout',     LogoutController::class);
 // página no hace nada.
 $router->add('GET',  '/registro',   fn() => require view('public/registro.php'));
 $router->add('POST', '/registro',   fn() => require view('public/registro.php'));
+
+// ── Entrada desde la landing de Libertyfin ────────────────────────────────────
+// /sso     la landing pide "¿quién está aquí?": vuelve con un código de un solo uso.
+// /entrar  la landing manda a alguien ya identificado (código en el #fragmento).
+// /api/landing  API firmada: registro, login único, resumen, cobro, aviso de pago.
+$router->add('GET',  '/sso',         SsoController::class);
+$router->add('GET',  '/entrar',      SsoController::class);
+$router->add('POST', '/entrar',      SsoController::class);
+$router->add('POST', '/api/landing', LandingApiController::class);
 
 // Aviso de privacidad: lo exige la ley (LFPDPPP) para los datos que guarda el
 // CRM, y Meta lo pide como enlace obligatorio en los formularios de Lead Ads.
@@ -93,6 +104,7 @@ $router->add('GET',  '/equipo',           fn() => require view('equipo/index.php
 // ── Plataforma — solo el propietario ──────────────────────────────────────────
 // Las vistas y la API comprueban Roles::EMPRESAS_* por su cuenta; el router
 // solo enruta. La autorización nunca depende de que una ruta esté "escondida".
+$router->add('GET',  '/plataforma',          fn() => require view('plataforma/resumen.php'));
 $router->add('GET',  '/plataforma/empresas', fn() => require view('plataforma/empresas.php'));
 
 // ── API / AJAX ────────────────────────────────────────────────────────────────
@@ -111,9 +123,10 @@ $router->add('GET',  '/api/notificaciones', fn() => require view('api/notificaci
 $router->add('POST', '/api/notificaciones', fn() => require view('api/notificaciones.php'));
 
 // ── CSRF ──────────────────────────────────────────────────────────────────────
-// Todo POST lleva token, salvo el webhook de Meta (llega sin sesión y se
-// valida con su firma HMAC) y las dos entradas que validan el suyo propio con
-// un mensaje adaptado (login, activación de cuenta).
+// Todo POST lleva token, salvo lo que llega sin sesión y trae su propia
+// prueba: el webhook de Meta y la API de la landing (firma HMAC o token de
+// cuenta), /entrar (código de un solo uso), y las dos entradas que validan el
+// token con un mensaje adaptado (login, activación de cuenta).
 $uri  = (string) preg_replace('#/+#', '/', '/' . ltrim((string) ($_SERVER['REQUEST_URI'] ?? '/'), '/'));
 $ruta = rtrim((string) parse_url($uri, PHP_URL_PATH), '/') ?: '/';
 
@@ -121,10 +134,33 @@ const RUTAS_POST_SIN_CSRF = [
     '/login',
     '/registro',
     '/meta/webhook',
+    '/api/landing',
+    '/entrar',
 ];
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !in_array($ruta, RUTAS_POST_SIN_CSRF, true)) {
     SessionManager::exigirCsrf();
+}
+
+// ── Solo lectura ──────────────────────────────────────────────────────────────
+// Una agencia con la prueba o el plan vencidos entra y ve todo, pero no
+// captura: aquí se corta todo POST de su sesión. Lo de esta lista sigue
+// funcionando (entrar, salir, marcar avisos como leídos, y lo que no tiene sesión).
+const RUTAS_POST_SIN_PLAN = [
+    '/login',
+    '/logout',
+    '/registro',
+    '/meta/webhook',
+    '/api/landing',
+    '/entrar',
+    '/api/notificaciones',
+];
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !in_array($ruta, RUTAS_POST_SIN_PLAN, true)) {
+    SessionManager::start();
+    if (\App\Services\Suscripcion::bloqueaEscritura()) {
+        \App\Services\Suscripcion::rechazarEscritura();
+    }
 }
 
 // ── Dispatch ──────────────────────────────────────────────────────────────────
