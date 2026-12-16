@@ -280,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['accion'] ?? '') === 'emi_pdf
                 <td><strong><?= htmlspecialchars($label) ?></strong><?php if ($isReq): ?><span class="req-star">*</span><?php endif; ?></td>
                 <td><?= $isReq ? '<span style="color:red;font-weight:800;">●</span>' : '<span style="color:#cbd5e1;">○</span>' ?></td>
                 <td style="font-size:11px;color:#475569;max-width:160px;word-break:break-word;"><?= $hasDoc ? htmlspecialchars($doc['nombre_original'] ?? $doc['nombre_archivo'] ?? '—') : '<em style="color:#94a3b8;">No subido</em>' ?></td>
-                <td style="font-size:11px;white-space:nowrap;color:#64748b;"><?= !empty($doc['subido_en']) ? date('d/m/Y H:i', strtotime($doc['subido_en'])) : '—' ?></td>
+                <td style="font-size:11px;white-space:nowrap;color:#64748b;"><?= !empty($doc['subido_en']) ? fecha_mx($doc['subido_en'] ?? null, 'd/m/Y H:i') : '—' ?></td>
                 <td><span class="pill <?= $pillClass ?>"><?= $pillTxt ?></span></td>
                 <td style="font-size:11px;color:#64748b;"><?= !empty($ckr['nota']) ? htmlspecialchars((string) ($ckr['nota'] ?? '')) : '<span style="color:#cbd5e1;">—</span>' ?></td>
             </tr>
@@ -321,7 +321,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
     // ── Desglose (drill-down) de origen de clientes y de leads por periodo ─────
     if ($a === 'detalle_origen_clientes') {
         $bucket = $_POST['bucket'] ?? '';
-        if (!in_array($bucket, ['campana', 'formulario', 'manual'], true)) {
+        if (!in_array($bucket, ['meta', 'manual', 'otros'], true)) {
             echo json_encode(['ok'=>false,'msg'=>'Bucket inválido.']); exit;
         }
         $detalle = $agentModel->getDetalleOrigenMes($bucket);
@@ -451,7 +451,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             $rows = $st->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as &$r) {
                 $r['fecha_fmt'] = $r['fecha_registro']
-                    ? date('d/m/Y H:i', strtotime($r['fecha_registro']))
+                    ? fecha_mx($r['fecha_registro'] ?? null, 'd/m/Y H:i')
                     : '—';
             }
             unset($r);
@@ -902,41 +902,39 @@ $arrow = static function (int $ahora, int $antes): string {
             </div>
         </div>
 
-        <?php $origenTotal = $origenMes['campana'] + $origenMes['formulario'] + $origenMes['manual']; ?>
+        <?php
+        // Origen de los clientes del mes: anuncios de Meta, alta manual y, si los hay, otros.
+        $mesesEsAdm  = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+        $mesActualEs = $mesesEsAdm[(int) date('n') - 1];
+        $origenMes  += ['meta' => 0, 'manual' => 0, 'otros' => 0];
+        $origenTotal = $origenMes['meta'] + $origenMes['manual'] + $origenMes['otros'];
+        $origenes = [
+            'meta'   => ['Anuncios de Meta',     '#2f5fd0', 'megaphone'],
+            'manual' => ['Alta manual (asesor)', '#111110', 'person'],
+            'otros'  => ['Otros',                '#b9b6ad', 'three-dots'],
+        ];
+        if ($origenMes['otros'] === 0) unset($origenes['otros']);
+        ?>
         <div style="border-top:1px solid var(--border-color);padding-top:16px;margin-bottom:20px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;">Origen de clientes (campaña · formularios de producto · alta manual) — <?php echo date('F'); ?></span>
-                <span style="font-size:11px;color:var(--text-muted);"><?php echo $origenTotal; ?> en total</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:12px;flex-wrap:wrap;">
+                <span style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">Origen de los clientes de <?= e($mesActualEs) ?></span>
+                <span style="font-size:12px;color:var(--text-muted);"><?php echo $origenTotal; ?> en total</span>
             </div>
-            <?php
-            $pctCampana = $origenTotal > 0 ? round($origenMes['campana'] / $origenTotal * 100) : 0;
-            $pctForm    = $origenTotal > 0 ? round($origenMes['formulario']   / $origenTotal * 100) : 0;
-            $pctManual  = max(0, 100 - $pctCampana - $pctForm);
-            ?>
             <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--bg-secondary);">
-                <button type="button" class="origen-bar-seg" data-action="adm-detalle-origen" data-bucket="campana"
-                        style="width:<?php echo $pctCampana; ?>%;background:#8b5cf6;border:none;cursor:pointer;padding:0;"
-                        title="Ver detalle de campaña (landing de anuncios)"></button>
-                <button type="button" class="origen-bar-seg" data-action="adm-detalle-origen" data-bucket="formulario"
-                        style="width:<?php echo $pctForm; ?>%;background:#0ea5e9;border:none;cursor:pointer;padding:0;"
-                        title="Ver detalle de formularios propios del sitio"></button>
-                <button type="button" class="origen-bar-seg" data-action="adm-detalle-origen" data-bucket="manual"
-                        style="width:<?php echo $pctManual; ?>%;background:#f59e0b;border:none;cursor:pointer;padding:0;"
-                        title="Ver detalle de alta manual"></button>
+                <?php foreach ($origenes as $clave => [$lbl, $color]):
+                    $anchoOrigen = $origenTotal > 0 ? round($origenMes[$clave] / $origenTotal * 100, 1) : 0; ?>
+                <button type="button" class="origen-bar-seg" data-action="adm-detalle-origen" data-bucket="<?= $clave ?>"
+                        style="width:<?= $anchoOrigen ?>%;background:<?= $color ?>;border:none;cursor:pointer;padding:0;"
+                        title="Ver detalle: <?= e($lbl) ?>" aria-label="Ver detalle: <?= e($lbl) ?>"></button>
+                <?php endforeach; ?>
             </div>
-            <div style="display:flex;gap:20px;margin-top:8px;font-size:12px;flex-wrap:wrap;">
-                <button type="button" class="origen-leyenda-btn" data-action="adm-detalle-origen" data-bucket="campana"
-                        style="background:none;border:none;cursor:pointer;padding:0;font-size:12px;color:inherit;">
-                    <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#8b5cf6;margin-right:5px;"></span><?= icono('megaphone') ?> Campaña (landing de anuncios): <strong><?php echo $origenMes['campana']; ?></strong>
+            <div style="display:flex;gap:20px;margin-top:8px;font-size:12.5px;flex-wrap:wrap;">
+                <?php foreach ($origenes as $clave => [$lbl, $color, $ico]): ?>
+                <button type="button" class="origen-leyenda-btn" data-action="adm-detalle-origen" data-bucket="<?= $clave ?>"
+                        style="background:none;border:none;cursor:pointer;padding:0;font-size:12.5px;color:inherit;">
+                    <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:<?= $color ?>;margin-right:5px;"></span><?= e($lbl) ?>: <strong><?php echo (int) $origenMes[$clave]; ?></strong>
                 </button>
-                <button type="button" class="origen-leyenda-btn" data-action="adm-detalle-origen" data-bucket="formulario"
-                        style="background:none;border:none;cursor:pointer;padding:0;font-size:12px;color:inherit;">
-                    <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#0ea5e9;margin-right:5px;"></span><?= icono('clipboard') ?> Formularios propios (vida, autos, GMM, empresas): <strong><?php echo $origenMes['formulario']; ?></strong>
-                </button>
-                <button type="button" class="origen-leyenda-btn" data-action="adm-detalle-origen" data-bucket="manual"
-                        style="background:none;border:none;cursor:pointer;padding:0;font-size:12px;color:inherit;">
-                    <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#f59e0b;margin-right:5px;"></span><?= icono('person') ?> Alta manual (asesor): <strong><?php echo $origenMes['manual']; ?></strong>
-                </button>
+                <?php endforeach; ?>
             </div>
         </div>
 
@@ -1026,7 +1024,7 @@ $arrow = static function (int $ahora, int $antes): string {
         </div>
     </div>
     <div class="card">
-        <div class="card-header"><h3 class="card-title">Asesores Este Mes</h3><span style="font-size:12px;color:var(--text-muted);"><?php echo date('F Y'); ?></span></div>
+        <div class="card-header"><h3 class="card-title">Asesores este mes</h3><span style="font-size:12px;color:var(--text-muted);"><?php echo ucfirst(['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][(int) date('n') - 1]) . ' ' . date('Y'); ?></span></div>
         <div class="card-body" style="padding:0;">
             <table class="adt">
                 <thead><tr><th>Asesor</th><th>Clientes</th><th>Ventas</th><th>Ingreso</th></tr></thead>
@@ -1066,7 +1064,7 @@ $arrow = static function (int $ahora, int $antes): string {
         <select id="expMes" class="form-select" style="width:auto;font-size:12px;">
             <option value="">Todos los meses</option>
             <?php for($_m=1;$_m<=12;$_m++): $_ms = str_pad((string)$_m, 2, '0', STR_PAD_LEFT); ?>
-            <option value="<?php echo date('Y').'-'.$_ms; ?>"><?php echo date('F', mktime(0, 0, 0, $_m, 1)).' '.date('Y'); ?></option>
+            <option value="<?php echo date('Y').'-'.$_ms; ?>"><?php echo ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][$_m - 1].' '.date('Y'); ?></option>
             <?php endfor; ?>
         </select>
         <select id="expEstado" class="form-select" style="width:auto;font-size:12px;">
@@ -1199,8 +1197,8 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                   'cita'=>[icono('calendar-event'),'#fdf4ff'],'nota'=>[icono('pencil-square'),'#f8fafc'],'venta'=>[icono('stars'),'#dcfce7'],'cambio_estado'=>[icono('arrow-repeat'),'#f1f5f9']];
         foreach ($actividad as $act):
             $ic = $icons[$act['tipo']] ?? ['•','#f8fafc'];
-            $diff = time()-strtotime($act['fecha']);
-            $hace = $diff<60?'Hace un momento':($diff<3600?'Hace '.round($diff/60).' min':($diff<86400?'Hace '.round($diff/3600).'h':date('d/m/Y H:i',strtotime($act['fecha']))));
+            $diff = time() - (strtotime((string) ($act['fecha'] ?? '')) ?: time());
+            $hace = $diff<60?'Hace un momento':($diff<3600?'Hace '.round($diff/60).' min':($diff<86400?'Hace '.round($diff/3600).'h':fecha_mx($act['fecha'] ?? null, 'd/m/Y H:i')));
         ?>
         <div class="act-item">
             <div class="act-icon" style="background:<?php echo $ic[1]; ?>;"><?php echo $ic[0]; ?></div>
@@ -1417,7 +1415,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                 </div>
                 <div style="text-align:right;">
                     <span class="badge badge-neutral" style="font-size:10px;"><?php echo $cl['total_cotizaciones']; ?> cot.</span>
-                    <div style="font-size:10px;color:var(--text-muted);margin-top:2px;"><?php echo date('d/m/Y',strtotime($cl['fecha_registro'])); ?></div>
+                    <div style="font-size:10px;color:var(--text-muted);margin-top:2px;"><?php echo fecha_mx($cl['fecha_registro'] ?? null, 'd/m/Y'); ?></div>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -1460,8 +1458,8 @@ $urgentes   = count(array_filter($renovacionesPendientes, fn($r) => isset($r['di
     $urgente= $dias !== null && $dias <= 7;
     $vencida= $dias !== null && $dias < 0;
     $borderColor = $vencida ? 'var(--danger-color)' : ($urgente ? '#f59e0b' : 'var(--accent-color)');
-    $fechaSol = $r['fecha'] ? date('d/m/Y H:i', strtotime($r['fecha'])) : '—';
-    $fechaFin = !empty($r['fecha_fin']) && $r['fecha_fin'] !== '0000-00-00' ? date('d/m/Y', strtotime($r['fecha_fin'])) : null;
+    $fechaSol = $r['fecha'] ? fecha_mx($r['fecha'] ?? null, 'd/m/Y H:i') : '—';
+    $fechaFin = !empty($r['fecha_fin']) && $r['fecha_fin'] !== '0000-00-00' ? fecha_mx($r['fecha_fin'] ?? null, 'd/m/Y') : null;
     $polEstLabel = ['vigente'=>'Vigente','por_vencer'=>'Por vencer','vencida'=>'Vencida','cancelada'=>'Cancelada'][$r['poliza_estado'] ?? ''] ?? '—';
     $polEstBadge = ['vigente'=>'badge-success','por_vencer'=>'badge-warning','vencida'=>'badge-danger','cancelada'=>'badge-neutral'][$r['poliza_estado'] ?? ''] ?? 'badge-neutral';
 ?>
@@ -1792,13 +1790,13 @@ $urgentes   = count(array_filter($renovacionesPendientes, fn($r) => isset($r['di
             <td><?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?></td>
             <td><strong style="color:var(--success-color);">$<?php echo number_format((float)$cot['precio'],0); ?></strong></td>
             <td><span class="badge <?php echo $bd; ?>"><?php echo ucfirst($cot['estado']); ?></span></td>
-            <td style="font-size:12px;color:var(--text-muted);"><?php echo date('d/m/Y',strtotime($cot['fecha'])); ?></td>
+            <td style="font-size:12px;color:var(--text-muted);"><?php echo fecha_mx($cot['fecha'] ?? null, 'd/m/Y'); ?></td>
             <td><?php
                 if (!empty($cot['fecha_fin_vigencia'])):
                     $dR=(int)ceil((strtotime($cot['fecha_fin_vigencia'])-time())/86400);
                     $vC=$dR<=7?'color:#dc2626;font-weight:700;':($dR<=30?'color:#a16207;font-weight:600;':'color:var(--text-muted);');
                 ?>
-                <span style="font-size:12px;<?php echo $vC; ?>"><?php echo date('d/m/Y',strtotime($cot['fecha_fin_vigencia'])); ?></span>
+                <span style="font-size:12px;<?php echo $vC; ?>"><?php echo fecha_mx($cot['fecha_fin_vigencia'] ?? null, 'd/m/Y'); ?></span>
                 <?php if($dR<=30&&$dR>0): ?><div style="font-size:10px;color:<?php echo $dR<=7?'#dc2626':'#a16207'; ?>;"><?php echo $dR; ?>d</div>
                 <?php elseif($dR<=0): ?><div style="font-size:10px;color:#dc2626;font-weight:700;">VENCIDA</div><?php endif; ?>
                 <?php else: ?><span style="font-size:11px;color:var(--text-muted);">—</span><?php endif; ?>
@@ -2570,11 +2568,11 @@ document.addEventListener('dblclick',e=>{
 window._adminCotId=null;
 
 function tituloOrigen(bucket){
-    const mes = '<?php echo date("F Y"); ?>';
+    const mes = '<?php echo ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][(int) date('n') - 1] . ' ' . date('Y'); ?>';
     const labels = {
-        campana: 'Campaña (landing de anuncios) — ' + mes,
-        formulario:   'Formularios propios (vida, autos, GMM, empresas) — ' + mes,
-        manual:       'Alta manual (asesor) — ' + mes,
+        meta:   'Anuncios de Meta — ' + mes,
+        manual: 'Alta manual (asesor) — ' + mes,
+        otros:  'Otros orígenes — ' + mes,
     };
     return labels[bucket] || ('Detalle — ' + mes);
 }

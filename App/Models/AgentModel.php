@@ -629,28 +629,25 @@ class AgentModel extends BaseModel
      * de negocio. Único lugar donde vive esta regla — getOrigenClientesMes()
      * y getDetalleOrigenMes() lo reutilizan para que nunca se desincronicen.
      *
-     *  - 'campana'    → landing dedicada a la que mandas tráfico pagado
-     *                   (ej. /campana-vehicular), detectada por el campo
-     *                   `vehiculo` que solo ese formulario envía.
-     *  - 'formulario' → formularios de producto del sitio (landing de
-     *                   vida, autos, GMM, empresas) y el formulario
-     *                   general de agendar cita.
-     *  - 'manual'     → alta manual del asesor, o registros sin clasificar
-     *                   (histórico previo a que existiera esta columna).
+     *  - 'meta'   → leads de los anuncios de Meta (webhook; origen
+     *               'meta_lead_ads').
+     *  - 'manual' → alta del asesor en el CRM, o registros sin origen
+     *               (histórico previo a que existiera esta columna).
+     *  - 'otros'  → cualquier otro origen; por ejemplo, los formularios y
+     *               la landing de campaña que tenía el sitio anterior
+     *               ('campana', 'formulario…'), que ya no existen.
      */
     public static function clasificarOrigen(?string $origen): string
     {
-        $campanaTags    = ['campana'];
-        $formularioTags = ['formulario', 'formulario_propio', 'formulario_producto', 'formulario_campana'];
-
-        if ($origen !== null && in_array($origen, $campanaTags, true))    return 'campana';
-        if ($origen !== null && in_array($origen, $formularioTags, true)) return 'formulario';
-        return 'manual';
+        $origen = strtolower(trim((string) $origen));
+        if ($origen === '' || $origen === 'manual') return 'manual';
+        if (str_starts_with($origen, 'meta'))      return 'meta';
+        return 'otros';
     }
 
     public function getOrigenClientesMes(): array
     {
-        $resultado = ['campana' => 0, 'formulario' => 0, 'manual' => 0];
+        $resultado = ['meta' => 0, 'manual' => 0, 'otros' => 0];
 
         try {
             $stmt = $this->db()->prepare(
@@ -685,7 +682,7 @@ class AgentModel extends BaseModel
 
     /**
      * Detalle de clientes (para el modal drill-down) por bucket de origen
-     * ('campana', 'formulario' o 'manual') del mes en curso.
+     * ('meta', 'manual' u 'otros') del mes en curso.
      */
     public function getDetalleOrigenMes(string $bucket): array
     {
