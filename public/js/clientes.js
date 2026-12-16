@@ -108,6 +108,15 @@ function initFilters() {
     ['filterEstado', 'filterCiudad', 'filterFecha'].forEach(id =>
         document.getElementById(id)?.addEventListener('change', filtrarTabla)
     );
+
+    // Píldoras de estado: ponen el valor en #filterEstado (oculto) y filtran.
+    document.querySelectorAll('[data-estado-chip]').forEach(chip =>
+        chip.addEventListener('click', () => {
+            const sel = document.getElementById('filterEstado');
+            if (sel) sel.value = chip.dataset.estadoChip;
+            filtrarTabla();
+        })
+    );
 }
 
 function filtrarTabla() {
@@ -125,6 +134,10 @@ function filtrarTabla() {
         tr.style.display = show ? '' : 'none';
         if (show) visible++;
     });
+
+    document.querySelectorAll('[data-estado-chip]').forEach(chip =>
+        chip.setAttribute('aria-pressed', chip.dataset.estadoChip === estado ? 'true' : 'false')
+    );
 
     const cnt = document.getElementById('clientesCount');
     if (cnt) cnt.textContent = visible + ' cliente' + (visible !== 1 ? 's' : '');

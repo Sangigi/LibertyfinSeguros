@@ -11,19 +11,23 @@
 // =============================================
 // CONFIGURACIÓN DE COLORES
 // =============================================
+// Paleta del diseño B: negro para lo principal, grises cálidos y los
+// mismos tonos de estado que las insignias.
 const COLORS = {
-    primary: '#0ea5e9',
-    primaryDark: '#0284c7',
-    success: '#10b981',
-    warning: '#f59e0b',
-    danger: '#ef4444',
-    info: '#3b82f6',
-    neutral: '#64748b',
-    background: '#f1f5f9',
-    text: '#1e293b',
-    textLight: '#64748b',
-    gridLine: '#e2e8f0'
+    primary: '#111110',
+    primaryDark: '#2a2a28',
+    success: '#2f8a4f',
+    warning: '#c98a12',
+    danger: '#c0453b',
+    info: '#2f5fd0',
+    neutral: '#8a8983',
+    soft: '#b9b6ad',
+    background: '#f5f4f1',
+    text: '#111110',
+    textLight: '#6b6a65',
+    gridLine: '#ebe9e4'
 };
+const FUENTE = '"Google Sans", Inter, "Segoe UI", sans-serif';
 
 // =============================================
 // CLASE PARA GRÁFICOS CON CANVAS
@@ -67,7 +71,7 @@ class SimpleChart {
     drawText(text, x, y, options = {}) {
         const {
             color = COLORS.text,
-            font = '12px Segoe UI',
+            font = '12px ' + FUENTE,
             align = 'center',
             baseline = 'middle'
         } = options;
@@ -143,13 +147,13 @@ class BarChart extends SimpleChart {
         const rawMax = Math.max(...this.data.map(d => d.total));
         if (rawMax === 0) {
             this.drawText('Sin datos para este período', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '13px Segoe UI'
+                color: COLORS.textLight, font: '13px ' + FUENTE
             });
             // Aún dibujamos etiquetas del eje X
             this.data.forEach((item, index) => {
                 const x = padding + (index * (barWidth + gap)) + gap / 2;
                 this.drawText(item.dia, x + barWidth / 2, this.height - padding + 20, {
-                    color: COLORS.textLight, font: '11px Segoe UI'
+                    color: COLORS.textLight, font: '11px ' + FUENTE
                 });
             });
             return;
@@ -167,7 +171,7 @@ class BarChart extends SimpleChart {
 
             // Etiqueta del eje X siempre
             this.drawText(item.dia, x + barWidth / 2, this.height - padding + 20, {
-                color: COLORS.textLight, font: '11px Segoe UI'
+                color: COLORS.textLight, font: '11px ' + FUENTE
             });
 
             if (barHeight <= 0) return; // sin barra si valor es 0
@@ -190,7 +194,7 @@ class BarChart extends SimpleChart {
             if (this.options.showValues && progress === 1) {
                 this.drawText(item.total.toString(), x + barWidth / 2, y - 10, {
                     color: COLORS.text,
-                    font: 'bold 12px Segoe UI'
+                    font: 'bold 12px ' + FUENTE
                 });
             }
         });
@@ -214,7 +218,7 @@ class BarChart extends SimpleChart {
             // Valor
             this.drawText(value.toString(), padding - 15, y, {
                 color: COLORS.textLight,
-                font: '10px Segoe UI',
+                font: '10px ' + FUENTE,
                 align: 'right'
             });
         }
@@ -240,8 +244,8 @@ class LineChart extends SimpleChart {
         this.data = data;
         this.options = {
             lines: [
-                { key: 'cotizaciones', color: COLORS.primary, label: 'Cotizaciones' },
-                { key: 'ventas', color: COLORS.success, label: 'Ventas' }
+                { key: 'cotizaciones', color: COLORS.soft, label: 'Cotizaciones' },
+                { key: 'ventas', color: COLORS.primary, label: 'Ventas' }
             ],
             ...this.options
         };
@@ -262,7 +266,7 @@ class LineChart extends SimpleChart {
         // Necesitamos al menos 2 puntos
         if (!this.data || this.data.length < 2) {
             this.drawText('Sin datos suficientes', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '13px Segoe UI'
+                color: COLORS.textLight, font: '13px ' + FUENTE
             });
             return;
         }
@@ -280,7 +284,7 @@ class LineChart extends SimpleChart {
         // Si todo es 0, mostrar mensaje
         if (maxValue === 0) {
             this.drawText('Sin datos para este período', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '13px Segoe UI'
+                color: COLORS.textLight, font: '13px ' + FUENTE
             });
             return;
         }
@@ -301,7 +305,7 @@ class LineChart extends SimpleChart {
             const x = padding + index * pointSpacing;
             this.drawText(item.mes, x, this.height - padding + 20, {
                 color: COLORS.textLight,
-                font: '11px Segoe UI'
+                font: '11px ' + FUENTE
             });
         });
         
@@ -386,7 +390,7 @@ class LineChart extends SimpleChart {
             
             this.drawText(value.toString(), padding - 15, y, {
                 color: COLORS.textLight,
-                font: '10px Segoe UI',
+                font: '10px ' + FUENTE,
                 align: 'right'
             });
         }
@@ -409,7 +413,7 @@ class LineChart extends SimpleChart {
             // Texto
             this.drawText(line.label, legendX + 15, legendY, {
                 color: COLORS.text,
-                font: '11px Segoe UI',
+                font: '11px ' + FUENTE,
                 align: 'left'
             });
         });
@@ -424,7 +428,7 @@ class HorizontalBarChart extends SimpleChart {
         super(canvasId, options);
         this.data = data;
         this.options = {
-            colors: [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info, COLORS.danger],
+            colors: [COLORS.primary, '#5f5e5a', COLORS.neutral, COLORS.soft, '#d9d7cf'],
             ...this.options
         };
     }
@@ -457,7 +461,7 @@ class HorizontalBarChart extends SimpleChart {
             // Etiqueta
             this.drawText(item.tipo, padding + 75, y + barHeight / 2, {
                 color: COLORS.text,
-                font: '12px Segoe UI',
+                font: '12px ' + FUENTE,
                 align: 'right'
             });
             
@@ -482,7 +486,7 @@ class HorizontalBarChart extends SimpleChart {
             if (progress === 1) {
                 this.drawText(item.total.toString(), x + barWidth + 10, y + barHeight / 2, {
                     color: COLORS.text,
-                    font: 'bold 12px Segoe UI',
+                    font: 'bold 12px ' + FUENTE,
                     align: 'left'
                 });
             }
@@ -557,7 +561,7 @@ class DonutChart extends SimpleChart {
                 const percentage = Math.round((value / total) * 100);
                 this.drawText(`${percentage}%`, labelX, labelY, {
                     color: COLORS.text,
-                    font: 'bold 14px Segoe UI'
+                    font: 'bold 14px ' + FUENTE
                 });
             }
             
@@ -568,11 +572,11 @@ class DonutChart extends SimpleChart {
         if (progress === 1) {
             this.drawText(total.toString(), centerX, centerY - 10, {
                 color: COLORS.text,
-                font: 'bold 32px Segoe UI'
+                font: 'bold 32px ' + FUENTE
             });
             this.drawText('Total Clientes', centerX, centerY + 15, {
                 color: COLORS.textLight,
-                font: '12px Segoe UI'
+                font: '12px ' + FUENTE
             });
         }
         
@@ -594,7 +598,7 @@ class DonutChart extends SimpleChart {
             // Texto
             this.drawText(`${label}: ${values[index]}`, x + 18, legendY, {
                 color: COLORS.text,
-                font: '11px Segoe UI',
+                font: '11px ' + FUENTE,
                 align: 'left'
             });
         });
@@ -618,8 +622,8 @@ function initDashboardCharts() {
     if (typeof datosCotizacionesVentas !== 'undefined') {
         const chartCotizaciones = new LineChart('chartCotizacionesVentas', datosCotizacionesVentas, {
             lines: [
-                { key: 'cotizaciones', color: COLORS.primary, label: 'Cotizaciones' },
-                { key: 'ventas', color: COLORS.success, label: 'Ventas' }
+                { key: 'cotizaciones', color: COLORS.soft, label: 'Cotizaciones' },
+                { key: 'ventas', color: COLORS.primary, label: 'Ventas' }
             ]
         });
         chartCotizaciones.draw();

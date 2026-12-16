@@ -41,7 +41,12 @@ $cotizaciones_vs_ventas = $cotizacionModel->getCotizacionesVsVentasPorMes($agent
 $vehiculos_cotizados    = $clienteModel->getTopVehiculos($agenteId);
 $estado_clientes        = $clienteModel->getEstadoAsegurado($agenteId);
 $actividad_reciente     = $historialModel->getRecentByAgenteId($agenteId);
-$conteos_ramo           = $cotizacionModel->contarPorRamo($agenteId);
+try {
+    $proximas_citas     = $citaModel->getProximasYRamo($agenteId, $ramo, 4);
+} catch (\Throwable $e) {
+    error_log('[dashboard] próximas citas: ' . $e->getMessage());
+    $proximas_citas     = [];
+}
 
 // ── Números ATC ───────────────────────────────────────────────────────────
 $atc_numeros = [];
@@ -80,9 +85,31 @@ $qRamo = $ramo !== null ? '?' . http_build_query(['ramo' => $ramo]) : '';
 
 // JSON para charts
 $clientesPorDiaJSON       = json_encode($clientes_por_dia);
+// MySQL da los meses en inglés (%b): se pasan a español para la gráfica.
+$mesesCortos = ['Jan' => 'Ene', 'Feb' => 'Feb', 'Mar' => 'Mar', 'Apr' => 'Abr', 'May' => 'May', 'Jun' => 'Jun',
+                'Jul' => 'Jul', 'Aug' => 'Ago', 'Sep' => 'Sep', 'Oct' => 'Oct', 'Nov' => 'Nov', 'Dec' => 'Dic'];
+$cotizaciones_vs_ventas = array_map(static function ($f) use ($mesesCortos) {
+    if (is_array($f) && isset($f['mes'])) $f['mes'] = $mesesCortos[$f['mes']] ?? $f['mes'];
+    return $f;
+}, (array) $cotizaciones_vs_ventas);
 $cotizacionesVsVentasJSON = json_encode($cotizaciones_vs_ventas);
 $vehiculosJSON            = json_encode($vehiculos_cotizados);
 $estadoClientesJSON       = json_encode($estado_clientes);
+
+// Saludo y fecha en español (date() da los nombres en inglés).
+$hora    = (int) date('G');
+$saludo  = $hora < 12 ? 'Buenos días' : ($hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+$diasEs  = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+$mesesEs = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+$hoyTexto = ucfirst($diasEs[(int) date('w')]) . ' ' . date('j') . ' de ' . $mesesEs[(int) date('n') - 1];
+$fechaCorta = static function (string $fecha) use ($mesesEs): string {
+    $t = strtotime($fecha);
+    if ($t === false) return $fecha;
+    if (date('Y-m-d', $t) === date('Y-m-d')) return 'Hoy';
+    if (date('Y-m-d', $t) === date('Y-m-d', strtotime('+1 day'))) return 'Mañana';
+    return date('j', $t) . ' ' . mb_substr($mesesEs[(int) date('n', $t) - 1], 0, 3);
+};
+$tiposCita = ['llamada' => 'Llamada', 'visita' => 'Visita', 'reunion' => 'Reunión', 'videollamada' => 'Videollamada', 'seguimiento' => 'Seguimiento'];
 
 $pageTitle = 'Dashboard';
 ?>
@@ -91,237 +118,177 @@ $pageTitle = 'Dashboard';
 <head>
     <?php require __DIR__ . '/../partials/_head.php'; ?>
     <style>
-        :root { --success-color:#31e04e; --warning-color:#e0ce31; }
-        .ramo-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
-        .ramo-card{position:relative;display:block;border-radius:var(--border-radius-lg);padding:0;cursor:default;overflow:hidden;border:3px solid transparent;transition:all .25s;text-decoration:none;background:none;text-align:center;color:inherit;}
-        .ramo-card:hover{box-shadow:0 6px 18px rgba(0,0,0,.08);}
-        .ramo-card.active{border-color:var(--ramo-color);box-shadow:0 8px 24px rgba(0,0,0,.15);}
-        .ramo-card-inner{padding:22px 20px;background:var(--bg-card);}
-        .ramo-card.active .ramo-card-inner{background:var(--ramo-light);}
-        .ramo-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
-        .ramo-emoji{font-size:32px;line-height:1;color:var(--ramo-color);}
-        .ramo-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--ramo-light);color:var(--ramo-color);}
-        .ramo-card.active .ramo-badge{background:var(--ramo-color);color:#fff;}
-        .ramo-nombre{font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:3px;}
-        .ramo-desc{font-size:12px;color:var(--text-secondary);}
-        .ramo-stats{display:flex;gap:16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);}
-        .ramo-stat-item{text-align:center;flex:1;}
-        .ramo-stat-val{font-size:20px;font-weight:700;color:var(--text-primary);}
-        .ramo-stat-lbl{font-size:10px;color:var(--text-muted);text-transform:uppercase;}
-        .ramo-card.active .ramo-stat-val{color:var(--ramo-color);}
-        .ramo-active-indicator{position:absolute;top:0;left:0;right:0;height:4px;background:var(--ramo-color);display:none;}
-        .ramo-card.active .ramo-active-indicator{display:block;}
-        .ramo-banner{background:linear-gradient(135deg,var(--primary-color),var(--primary-light));border-radius:var(--border-radius-lg);padding:20px 28px;color:#fff;display:flex;align-items:center;gap:16px;margin-bottom:24px;}
-        .ramo-banner-emoji{font-size:40px;line-height:1;color:#fff;}
-        .ramo-banner-info{flex:1;}
-        .ramo-banner-title{font-size:22px;font-weight:700;}
-        .ramo-banner-sub{font-size:13px;opacity:.8;margin-top:3px;}
-        .ramo-banner-actions{display:flex;gap:10px;}
-        .stats-grid{display:grid;gap:16px;margin-bottom:24px;}
-        .stat-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--border-radius);padding:20px;}
-        .stat-card.accent{border-left:4px solid var(--accent);}
-        .stat-card.success{border-left:4px solid var(--success-color);}
-        .stat-card.warning{border-left:4px solid var(--warning-color);}
-        .stat-card.info{border-left:4px solid #3b82f6;}
-        .stat-card.time{border-left:3px solid var(--text-secondary);}
-        .stat-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
-        .stat-card-icon{width:38px;height:38px;border-radius:8px;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;}
-        .stat-card-value{font-size:28px;font-weight:700;color:var(--text-primary);}
-        .stat-card-label{font-size:12px;color:var(--text-secondary);margin-top:2px;}
-        .charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-bottom:24px;}
-        .chart-container{height:300px;position:relative;}
-        .timeline{display:flex;flex-direction:column;gap:0;}
-        .timeline-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-color);}
-        .timeline-item:last-child{border-bottom:none;}
-        .timeline-marker{width:32px;height:32px;border-radius:50%;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
-        .timeline-title{font-size:13px;font-weight:600;}
-        .timeline-meta{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;gap:8px;}
-        @media(max-width:1024px){.ramo-selector{grid-template-columns:repeat(2,1fr);}.charts-grid{grid-template-columns:1fr;}.stats-grid{grid-template-columns:repeat(2,1fr);}}
-        @media(max-width:600px){.ramo-selector{grid-template-columns:repeat(2,1fr);}}
+        .dash-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:22px;}
+        .dash-head-txt{flex:1 1 260px;}
+        .dash-fecha{margin:0 0 4px;font-size:12.5px;color:var(--text-muted);}
+        .dash-saludo{margin:0;font-size:26px;font-weight:700;letter-spacing:-.3px;line-height:1.2;}
+        .dash-head .btn{height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 18px;}
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px;}
+        .stat-card-label{margin:0 0 6px;}
+        .dash-fila{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:22px;}
+        .dash-fila.mitades{grid-template-columns:1fr 1fr;}
+        .dash-fila > .card{margin:0;min-width:0;}
+        .chart-container{height:280px;position:relative;}
+        .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+        .card-enlace{font-size:12.5px;color:var(--text-secondary);text-decoration:underline;text-underline-offset:2px;}
+        .card-enlace:hover{color:var(--text-primary);}
+        .agenda-item{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(17,17,16,.07);}
+        .agenda-item:last-child{border-bottom:0;padding-bottom:2px;}
+        .agenda-hora{width:64px;flex-shrink:0;text-align:center;padding:6px 0;border-radius:8px;background:var(--bg-body);line-height:1.2;}
+        .agenda-hora b{display:block;font-size:13px;}
+        .agenda-hora span{display:block;font-size:11px;color:var(--text-muted);}
+        .agenda-txt{flex:1;min-width:0;}
+        .agenda-nombre{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .agenda-sub{display:block;font-size:12.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .agenda-ramo{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(17,17,16,.16);color:#3d3c39;white-space:nowrap;}
+        .vacio{text-align:center;padding:24px 0;color:var(--text-muted);font-size:13px;}
+        .timeline{display:flex;flex-direction:column;}
+        .timeline-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid rgba(17,17,16,.07);}
+        .timeline-item:last-child{border-bottom:none;padding-bottom:2px;}
+        .timeline-marker{width:30px;height:30px;border-radius:50%;background:var(--bg-body);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;color:#3d3c39;}
+        .timeline-content{flex:1;min-width:0;}
+        .timeline-title{font-size:13.5px;}
+        .timeline-meta{font-size:12px;color:var(--text-muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;}
+        .atc-lista{display:flex;gap:12px;flex-wrap:wrap;}
+        .atc{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-body);border-radius:10px;text-decoration:none;color:var(--text-primary);flex:1;min-width:180px;}
+        .atc-num{font-weight:700;font-size:14px;}
+        .atc-nom{font-size:12px;color:var(--text-muted);}
+        @media(max-width:1024px){.dash-fila,.dash-fila.mitades{grid-template-columns:1fr;}}
+        @media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.dash-saludo{font-size:23px;}.dash-head .btn{display:none;}}
     </style>
 </head>
 <body>
 <div class="crm-wrapper">
     <?php require __DIR__ . '/../partials/_navbar.php'; ?>
     <main class="main-content">
-
-        <header class="page-header" style="margin-bottom:24px;">
-            <div class="page-header-content">
-                <div>
-                    <h1 class="page-title">
-                        <span class="page-title-icon">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-                                <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-                            </svg>
-                        </span>
-                        Dashboard
-                    </h1>
-                    <p class="page-subtitle">
-                        Bienvenido, <?php echo htmlspecialchars($agente['nombre'] . ' ' . $agente['apellido']); ?> —
-                        <?php echo date('l d \d\e F, Y'); ?>
-                    </p>
-                </div>
+        <header class="dash-head">
+            <div class="dash-head-txt">
+                <p class="dash-fecha"><?= e($hoyTexto) ?> · <?= e($ramo_actual['nombre']) ?></p>
+                <h1 class="dash-saludo"><?= e($saludo . ', ' . ($agente['nombre'] ?? '')) ?></h1>
             </div>
+            <a href="/crear-cotizacion<?= e($qRamo) ?>" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nueva cotización</a>
         </header>
 
-        <!-- Resumen por ramo. El filtro se cambia en el menú lateral; aquí
-             solo se marca el ramo que está filtrando. -->
-        <div class="ramo-selector">
-            <?php foreach ($ramos_info as $ramo_key => $info):
-                $es_activo = ($ramo_key === $ramo);
-                $total_cot = $conteos_ramo[$ramo_key]['cotizaciones'] ?? 0;
-                $total_ven = $conteos_ramo[$ramo_key]['ventas']       ?? 0;
-            ?>
-                <div
-                    class="ramo-card <?php echo $es_activo ? 'active' : ''; ?>"
-                    style="--ramo-color:<?php echo $info['color']; ?>;--ramo-light:<?php echo $info['color_light']; ?>;">
-                    <div class="ramo-active-indicator"></div>
-                    <div class="ramo-card-inner">
-                        <div class="ramo-card-top">
-                            <span class="ramo-emoji"><?= icono($info['icon']) ?></span>
-                            <?php if ($es_activo): ?><span class="ramo-badge">Filtrando</span><?php endif; ?>
-                        </div>
-                        <div class="ramo-nombre"><?php echo htmlspecialchars($info['nombre']); ?></div>
-                        <div class="ramo-desc"><?php echo $info['desc']; ?></div>
-                        <div class="ramo-stats">
-                            <div class="ramo-stat-item">
-                                <div class="ramo-stat-val"><?php echo $total_cot; ?></div>
-                                <div class="ramo-stat-lbl">Cotizaciones</div>
-                            </div>
-                            <div class="ramo-stat-item">
-                                <div class="ramo-stat-val"><?php echo $total_ven; ?></div>
-                                <div class="ramo-stat-lbl">Ventas</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-
-        <!-- Banner ramo activo -->
-        <div class="ramo-banner" style="background:linear-gradient(135deg,<?php echo $ramo_actual['color']; ?>,<?php echo $ramo_actual['color']; ?>cc);">
-            <div class="ramo-banner-emoji"><?= icono($ramo_actual['icon']) ?></div>
-            <div class="ramo-banner-info">
-                <?php if ($ramo !== null): ?>
-                <div class="ramo-banner-title">Módulo <?php echo htmlspecialchars($ramo_actual['nombre']); ?></div>
-                <div class="ramo-banner-sub">
-                    Viendo estadísticas del ramo <?php echo htmlspecialchars(mb_strtolower($ramo_actual['nombre'])); ?> —
-                    <?php echo htmlspecialchars($agente['nombre'] . ' ' . $agente['apellido']); ?>
-                </div>
-                <?php else: ?>
-                <div class="ramo-banner-title"><?php echo htmlspecialchars($ramo_actual['nombre']); ?></div>
-                <div class="ramo-banner-sub">
-                    Viendo estadísticas de todos tus ramos —
-                    <?php echo htmlspecialchars($agente['nombre'] . ' ' . $agente['apellido']); ?>
-                </div>
-                <?php endif; ?>
-            </div>
-            <div class="ramo-banner-actions">
-                <a href="/crear-cotizacion<?php echo htmlspecialchars($qRamo); ?>" class="btn" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);">+ Cotización</a>
-                <a href="/clientes<?php echo htmlspecialchars($qRamo); ?>" class="btn" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);">Ver Clientes</a>
-            </div>
-        </div>
-
-        <!-- KPIs -->
-        <div class="stats-grid">
+        <!-- Indicadores -->
+        <section class="stats-grid" aria-label="Indicadores">
             <?php $kpis = [
-                ['val' => $estadisticas['clientes_hoy'],          'lbl' => 'Clientes hoy',          'cls' => 'accent'],
-                ['val' => $estadisticas['clientes_semana'],       'lbl' => 'Clientes esta semana',  'cls' => 'info'],
-                ['val' => $estadisticas['cotizaciones_enviadas'], 'lbl' => 'Cotizaciones enviadas', 'cls' => 'warning'],
-                ['val' => $estadisticas['ventas_cerradas'],       'lbl' => 'Ventas cerradas',       'cls' => 'success'],
-                ['val' => $estadisticas['citas_programadas'],     'lbl' => 'Citas programadas',     'cls' => 'time'],
+                ['val' => $estadisticas['clientes_hoy'],          'lbl' => 'Clientes hoy'],
+                ['val' => $estadisticas['clientes_semana'],       'lbl' => 'Clientes esta semana'],
+                ['val' => $estadisticas['cotizaciones_enviadas'], 'lbl' => 'Cotizaciones enviadas'],
+                ['val' => $estadisticas['ventas_cerradas'],       'lbl' => 'Ventas cerradas', 'cls' => 'destacada'],
+                ['val' => $estadisticas['citas_programadas'],     'lbl' => 'Citas programadas'],
             ];
             foreach ($kpis as $kpi): ?>
-            <div class="stat-card <?php echo $kpi['cls']; ?>">
-                <div class="stat-card-header">
-                    <div>
-                        <div class="stat-card-value"><?php echo $kpi['val']; ?></div>
-                        <div class="stat-card-label"><?php echo $kpi['lbl']; ?></div>
-                    </div>
-                </div>
+            <div class="stat-card <?= $kpi['cls'] ?? '' ?>">
+                <p class="stat-card-label"><?= e($kpi['lbl']) ?></p>
+                <p class="stat-card-value" style="margin:0;"><?= (int) $kpi['val'] ?></p>
             </div>
             <?php endforeach; ?>
+        </section>
+
+        <!-- Gráficas -->
+        <div class="dash-fila">
+            <section class="card">
+                <div class="card-header"><h2 class="card-title">Cotizaciones vs ventas</h2></div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartCotizacionesVentas" role="img" aria-label="Cotizaciones y ventas por mes"></canvas></div></div>
+            </section>
+            <section class="card">
+                <div class="card-header"><h2 class="card-title">Estado de clientes</h2></div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartEstadoClientes" role="img" aria-label="Clientes asegurados y sin seguro"></canvas></div></div>
+            </section>
         </div>
 
-        <!-- Gráficos -->
-        <div class="charts-grid">
-            <div class="card">
-                <div class="card-header"><h3 class="card-title">Cotizaciones vs Ventas</h3></div>
-                <div class="card-body"><div class="chart-container"><canvas id="chartCotizacionesVentas"></canvas></div></div>
-            </div>
-            <div class="card">
-                <div class="card-header"><h3 class="card-title">Estado de Clientes</h3></div>
-                <div class="card-body"><div class="chart-container"><canvas id="chartEstadoClientes"></canvas></div></div>
-            </div>
-        </div>
-        <div class="charts-grid">
-            <div class="card">
-                <div class="card-header"><h3 class="card-title">Clientes por Día</h3></div>
-                <div class="card-body"><div class="chart-container"><canvas id="chartClientesDia"></canvas></div></div>
-            </div>
-            <div class="card">
-                <div class="card-header"><h3 class="card-title">Top Vehículos</h3></div>
-                <div class="card-body"><div class="chart-container"><canvas id="chartVehiculos"></canvas></div></div>
-            </div>
-        </div>
+        <!-- Próximas citas y actividad -->
+        <div class="dash-fila mitades">
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Próximas citas</h2>
+                    <a href="/citas" class="card-enlace">Ver citas</a>
+                </div>
+                <div class="card-body" style="padding-top:8px !important;">
+                    <?php if ($proximas_citas === []): ?>
+                    <div class="vacio">No tienes citas programadas.</div>
+                    <?php else: foreach ($proximas_citas as $c): ?>
+                    <a class="agenda-item" href="/cliente/<?= (int) $c['cliente_id'] ?>" style="color:inherit;text-decoration:none;">
+                        <span class="agenda-hora"><b><?= e(substr((string) $c['hora'], 0, 5)) ?></b><span><?= e($fechaCorta((string) $c['fecha'])) ?></span></span>
+                        <span class="agenda-txt">
+                            <span class="agenda-nombre"><?= e(trim((string) ($c['cliente_nombre'] ?? ''))) ?></span>
+                            <span class="agenda-sub"><?= e($tiposCita[$c['tipo'] ?? ''] ?? ucfirst((string) ($c['tipo'] ?? 'Cita'))) ?><?= !empty($c['comentarios']) ? ' · ' . e(mb_strimwidth((string) $c['comentarios'], 0, 60, '…')) : '' ?></span>
+                        </span>
+                        <?php if (!empty($c['ramo']) && isset($ramos_info[$c['ramo']])): ?>
+                        <span class="agenda-ramo"><?= e($ramos_info[$c['ramo']]['nombre']) ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <?php endforeach; endif; ?>
+                </div>
+            </section>
 
-        <!-- Actividad reciente -->
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Actividad Reciente</h3>
-                <a href="/reportes" class="btn btn-sm btn-ghost">Ver Reportes</a>
-            </div>
-            <div class="card-body">
-                <?php if (empty($actividad_reciente)): ?>
-                <div style="text-align:center;padding:24px 0;color:var(--text-muted);font-size:13px;">Sin actividad registrada aún.</div>
-                <?php else:
-                $iconos = ['registro'=>'person','cotizacion'=>'clipboard','venta'=>'check-circle-fill','cita'=>'calendar-event','llamada'=>'telephone','nota'=>'pencil-square','cambio_estado'=>'arrow-repeat'];
-                ?>
-                <div class="timeline">
-                    <?php foreach ($actividad_reciente as $act): ?>
-                    <div class="timeline-item">
-                        <div class="timeline-marker"><?php echo isset($iconos[$act['tipo']]) ? icono($iconos[$act['tipo']]) : '•'; ?></div>
-                        <div class="timeline-content">
-                            <div class="timeline-title"><?php echo htmlspecialchars($act['actividad_desc']); ?></div>
-                            <div class="timeline-meta">
-                                <span><?php echo date('d/m/Y H:i', strtotime($act['fecha'])); ?></span>
-                                <?php if (!empty($act['cliente_nombre'])): ?>
-                                <span>· <?php echo htmlspecialchars($act['cliente_nombre']); ?></span>
-                                <?php endif; ?>
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Actividad reciente</h2>
+                    <a href="/reportes" class="card-enlace">Ver reportes</a>
+                </div>
+                <div class="card-body" style="padding-top:8px !important;">
+                    <?php if (empty($actividad_reciente)): ?>
+                    <div class="vacio">Sin actividad registrada aún.</div>
+                    <?php else:
+                    $iconos = ['registro'=>'person','cotizacion'=>'clipboard','venta'=>'check-circle-fill','cita'=>'calendar-event','llamada'=>'telephone','nota'=>'pencil-square','cambio_estado'=>'arrow-repeat'];
+                    ?>
+                    <div class="timeline">
+                        <?php foreach (array_slice($actividad_reciente, 0, 6) as $act): ?>
+                        <div class="timeline-item">
+                            <div class="timeline-marker"><?php echo isset($iconos[$act['tipo']]) ? icono($iconos[$act['tipo']]) : '•'; ?></div>
+                            <div class="timeline-content">
+                                <div class="timeline-title"><?php echo htmlspecialchars((string) $act['actividad_desc']); ?></div>
+                                <div class="timeline-meta">
+                                    <span><?php echo date('d/m/Y H:i', strtotime((string) $act['fecha'])); ?></span>
+                                    <?php if (!empty($act['cliente_nombre'])): ?>
+                                    <span>· <?php echo htmlspecialchars((string) $act['cliente_nombre']); ?></span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                         </div>
+                        <?php endforeach; ?>
                     </div>
-                    <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
-                <?php endif; ?>
-            </div>
+            </section>
         </div>
 
-        <!-- Números ATC -->
+        <!-- Más gráficas -->
+        <div class="dash-fila mitades">
+            <section class="card">
+                <div class="card-header"><h2 class="card-title">Clientes por día</h2></div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartClientesDia" role="img" aria-label="Clientes registrados por día"></canvas></div></div>
+            </section>
+            <section class="card">
+                <div class="card-header"><h2 class="card-title">Vehículos más cotizados</h2></div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartVehiculos" role="img" aria-label="Vehículos más cotizados"></canvas></div></div>
+            </section>
+        </div>
+
+        <!-- Números de atención de la agencia -->
         <?php if (!empty($atc_numeros)): ?>
-        <div class="card" style="margin-top:24px;">
+        <section class="card">
             <div class="card-header">
-                <h3 class="card-title">Números de Empresa</h3>
-                <span style="font-size:12px;color:var(--text-muted);">Atención al Cliente</span>
+                <h2 class="card-title">Números de la agencia</h2>
+                <span style="font-size:12px;color:var(--text-muted);">Atención al cliente</span>
             </div>
             <div class="card-body">
-                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <div class="atc-lista">
                     <?php foreach ($atc_numeros as $atc): ?>
-                    <a href="tel:<?php echo preg_replace('/\D/','',$atc['numero']); ?>"
-                       style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-secondary);border-radius:var(--border-radius-sm);border:1px solid var(--border-color);text-decoration:none;color:var(--text-primary);flex:1;min-width:180px;">
-                        <span style="font-size:24px;"><?= icono('telephone') ?></span>
-                        <div>
-                            <div style="font-weight:700;font-size:14px;"><?php echo htmlspecialchars($atc['numero']); ?></div>
-                            <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($atc['nombre']); ?></div>
-                        </div>
+                    <a class="atc" href="tel:<?php echo preg_replace('/\D/','',$atc['numero']); ?>">
+                        <span style="font-size:20px;"><?= icono('telephone') ?></span>
+                        <span>
+                            <span class="atc-num" style="display:block;"><?php echo htmlspecialchars((string) ($atc['numero'] ?? '')); ?></span>
+                            <span class="atc-nom" style="display:block;"><?php echo htmlspecialchars((string) ($atc['nombre'] ?? '')); ?></span>
+                        </span>
                     </a>
                     <?php endforeach; ?>
                 </div>
             </div>
-        </div>
+        </section>
         <?php endif; ?>
-
     </main>
 </div>
 

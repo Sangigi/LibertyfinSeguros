@@ -85,17 +85,54 @@ if ($_planEmpresa) {
 }
 $_planPagar = \App\Support\Landing::url('acceso/seguros/?ir=pagar');
 
+// Nombre de la agencia para el pie del menú ("Asesor · Agencia Histórica").
+$_agenciaNombre = '';
+if ($_empresaVista !== null) {
+    $_agenciaNombre = (string) ($_empresaVista['nombre'] ?? '');
+} elseif ($_planEmpresa) {
+    try {
+        $_agenciaNombre = (string) ((new \App\Models\EmpresaModel())->find((int) $_planEmpresa, ['nombre'])['nombre'] ?? '');
+    } catch (\Throwable $e) {
+        $_agenciaNombre = '';
+    }
+}
+
+// Celular: barra de abajo con las secciones de cada rol (la última abre el menú).
+$_navAbajo = match (true) {
+    $_isAsesor => [
+        ['/dashboard',  'bi-grid-1x2',          'Inicio'],
+        ['/clientes',   'bi-people',            'Clientes'],
+        ['/crear-cotizacion', 'bi-plus-lg',     'Nueva cotización', true],
+        ['/citas',      'bi-calendar2-check',   'Citas'],
+    ],
+    $_agenteRol === 'propietario' && !$_propietarioEnEmpresa => [
+        ['/plataforma',          'bi-graph-up-arrow', 'Ventas'],
+        ['/plataforma/empresas', 'bi-building',       'Empresas'],
+    ],
+    default => [
+        ['/admin?tab=resumen',      'bi-grid-1x2',        'Resumen'],
+        ['/clientes',               'bi-people',          'Clientes'],
+        ['/admin?tab=polizas',      'bi-archive',         'Pólizas'],
+        ['/admin?tab=renovaciones', 'bi-arrow-clockwise', 'Renovar'],
+    ],
+};
+$_navAbajoActivo = static function (string $href) use ($_uri, $_currentTab): bool {
+    $ruta = strtok($href, '?');
+    parse_str((string) parse_url($href, PHP_URL_QUERY), $q);
+    return $ruta === $_uri && (!isset($q['tab']) || $q['tab'] === $_currentTab);
+};
+
 $_adminTabsSA = array_merge($_adminTabs, [
     'cotizaciones'  => ['bi-file-earmark-text-fill', 'Cotizaciones'],
     'configuracion' => ['bi-gear-fill',              'Configuración'],
 ]);
 ?>
 <style nonce="<?= $cspNonce ?? '' ?>">
-/* ── Sidebar CRM ─────────────────────────────────────────────────────────── */
+/* ── Menú lateral (diseño B: negro, la página activa en crema) ─────────── */
 .crm-sidebar {
-    width: 240px;
+    width: 248px;
     height: 100vh;
-    background: #0f172a;
+    background: #111110;
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -107,104 +144,57 @@ $_adminTabsSA = array_merge($_adminTabs, [
 }
 .crm-sidebar + .main-content,
 .crm-sidebar ~ .main-content {
-    margin-left: 240px;
-}
-.sidebar-logo-wrap {
-    padding: 22px 20px 18px;
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    flex-shrink: 0;
-}
-.sidebar-logo-icon {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #3b82f6, #0ea5e9);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.sidebar-logo-text {
-    font-size: 17px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -.3px;
-}
-.sidebar-logo-sub {
-    font-size: 10px;
-    color: rgba(255,255,255,.45);
-    letter-spacing: .5px;
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-top: 1px;
+    margin-left: 248px;
 }
 
-/* Nav links */
+/* Marca: LIBERTYFIN SEGUROS, como en el login */
+.sidebar-logo-wrap {
+    padding: 24px 22px 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    text-decoration: none;
+    flex-shrink: 0;
+    line-height: 1;
+}
+.sidebar-marca-a { font-size: 13px; letter-spacing: .14em; color: rgba(255,255,255,.62); }
+.sidebar-marca-b { font-size: 14px; font-weight: 700; letter-spacing: .14em; color: #fff; }
+
+/* Enlaces */
 .sidebar-nav {
     flex: 1;
     min-height: 0;
-    padding: 14px 10px;
+    padding: 4px 14px 14px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(255,255,255,.15) transparent;
 }
 .sidebar-nav::-webkit-scrollbar { width: 4px; }
-.sidebar-nav::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,.15);
-    border-radius: 4px;
-}
-.sidebar-ramos { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 8px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 4px; }
+
+.sidebar-ramos { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 10px; }
 .sidebar-ramo {
-    font-size: 11px; padding: 3px 9px; border-radius: 99px; text-decoration: none;
-    color: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.15);
+    font-size: 12px; padding: 5px 10px; border-radius: 999px; text-decoration: none;
+    color: rgba(255,255,255,.8); background: rgba(255,255,255,.08);
+    transition: background .15s, color .15s;
 }
-.sidebar-ramo:hover { color: #fff; border-color: rgba(255,255,255,.4); }
-.sidebar-ramo.active { background: #fff; color: #111110; border-color: #fff; }
+.sidebar-ramo:hover { color: #fff; background: rgba(255,255,255,.14); }
+.sidebar-ramo.active { background: #f5f4f1; color: #111110; font-weight: 700; }
+
 .sidebar-section-label {
-    font-size: 10px;
-    font-weight: 700;
-    color: rgba(255,255,255,.3);
-    text-transform: uppercase;
-    letter-spacing: .8px;
-    padding: 10px 10px 6px;
-    margin-top: 4px;
+    padding: 14px 8px 6px;
 }
 .sidebar-link {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    color: rgba(255,255,255,.65);
+    gap: 11px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 9px;
     font-size: 13.5px;
-    font-weight: 500;
     text-decoration: none;
-    transition: background .15s, color .15s;
     margin-bottom: 2px;
     position: relative;
-}
-.sidebar-link:hover {
-    background: rgba(255,255,255,.07);
-    color: #fff;
-}
-.sidebar-link.active {
-    background: rgba(59,130,246,.25);
-    color: #93c5fd;
-    font-weight: 600;
-}
-.sidebar-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    background: #3b82f6;
-    border-radius: 0 3px 3px 0;
 }
 .sidebar-link i {
     font-size: 17px;
@@ -214,208 +204,271 @@ $_adminTabsSA = array_merge($_adminTabs, [
 }
 .sidebar-link .nav-badge {
     margin-left: auto;
-    background: #3b82f6;
-    color: #fff;
-    font-size: 10px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #f5f4f1;
+    color: #111110;
+    font-size: 11px;
     font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 99px;
-    line-height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.sidebar-link.active .nav-badge { background: #111110; color: #f5f4f1; }
+button.sidebar-link {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
 }
 
-/* Footer / Usuario */
+/* Aviso del plan */
 .sidebar-plan {
-    margin: 0 10px 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
+    margin: 0 14px 12px;
+    padding: 12px;
+    border-radius: 11px;
     font-size: 12px;
     line-height: 1.45;
-    color: rgba(255,255,255,.85);
-    background: rgba(255,255,255,.07);
+    color: rgba(255,255,255,.72);
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
     flex-shrink: 0;
 }
-.sidebar-plan strong { display: block; color: #fff; font-size: 12.5px; }
+.sidebar-plan strong { display: block; color: #fff; font-size: 12.5px; margin-bottom: 2px; }
 .sidebar-plan a {
-    display: inline-block; margin-top: 6px; color: #0f172a; background: #fff;
-    padding: 4px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    height: 34px; margin-top: 10px; border-radius: 8px;
+    background: #f5f4f1; color: #111110; font-size: 12.5px; font-weight: 700; text-decoration: none;
 }
-.sidebar-plan.vencida { background: rgba(239,68,68,.22); }
-.sidebar-plan.pronto  { background: rgba(234,179,8,.20); }
+.sidebar-plan a:hover { background: #fff; }
+.sidebar-plan.vencida { background: rgba(192,69,59,.22); border-color: rgba(192,69,59,.45); }
+.sidebar-plan.pronto  { background: rgba(201,138,18,.18); border-color: rgba(201,138,18,.42); }
+
+/* Usuario y salir */
 .sidebar-footer {
-    padding: 14px 10px;
-    border-top: 1px solid rgba(255,255,255,.08);
+    padding: 6px 14px 16px;
     flex-shrink: 0;
 }
-.sidebar-user {
+.sidebar-user,
+.sidebar-user:hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: rgba(255,255,255,.05);
-    margin-bottom: 6px;
+    padding: 4px 0 0 6px;
+    background: none;
+    border-radius: 0;
     cursor: default;
 }
 .sidebar-user-avatar {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #3b82f6, #0ea5e9);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 12.5px;
+    flex-shrink: 0;
+}
+.sidebar-user-info { min-width: 0; flex: 1; }
+.sidebar-user-name {
     font-size: 13px;
     font-weight: 700;
     color: #fff;
-    flex-shrink: 0;
-}
-.sidebar-user-name {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #fff;
-    line-height: 1.2;
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .sidebar-user-role {
-    font-size: 10px;
-    color: rgba(255,255,255,.4);
-    text-transform: capitalize;
+    font-size: 11.5px;
+    color: rgba(255,255,255,.66);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 .sidebar-logout {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 8px 12px;
+    justify-content: center;
+    border: 0;
     border-radius: 8px;
-    color: rgba(255,255,255,.45);
-    font-size: 13px;
-    text-decoration: none;
+    background: none;
+    color: rgba(255,255,255,.72);
+    font-size: 17px;
+    cursor: pointer;
     transition: background .15s, color .15s;
 }
-.sidebar-logout:hover {
-    background: rgba(239,68,68,.12);
-    color: #fca5a5;
-}
+.sidebar-logout:hover { background: rgba(255,255,255,.08); color: #fff; }
 
-/* Botón hamburguesa (mobile) */
-.sidebar-toggle {
-    display: none;
-    position: fixed;
-    top: 14px;
-    right: 14px;
-    z-index: 200;
-    width: 40px;
-    height: 40px;
+/* Avisos (notificaciones) */
+.crm-notif-panel {
+    margin: 0 0 10px;
     border-radius: 10px;
-    background: #0f172a;
-    border: none;
-    cursor: pointer;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12);
+    max-height: 340px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.2) transparent;
 }
-.sidebar-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.4);
-    z-index: 99;
+.crm-notif-panel::-webkit-scrollbar { width: 4px; }
+.crm-notif-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 4px; }
+.crm-notif-panel .notif-item { font-size: 12px; color: rgba(255,255,255,.88); padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; text-align: left; width: 100%; background: none; border-left: none; border-right: none; border-top: none; }
+.crm-notif-panel .notif-item:last-child { border-bottom: none !important; }
+.crm-notif-panel .notif-item:hover { background: rgba(255,255,255,.06) !important; }
+.crm-notif-panel .notif-item.is-unread { font-weight: 700; }
+.crm-notif-panel .notif-item.is-unread:hover { background: rgba(255,255,255,.09) !important; }
+.crm-notif-panel .notif-meta { font-size: 10.5px; color: rgba(255,255,255,.58); margin-top: 4px; }
+.crm-notif-actions { display: flex; gap: 6px; padding: 10px 10px 6px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,.06); }
+.crm-notif-actions button { font-size: 11px; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: rgba(255,255,255,.8); cursor: pointer; font-weight: 600; transition: background .15s, color .15s; }
+.crm-notif-actions button:hover { background: rgba(255,255,255,.13); color: #fff; }
+
+/* Etiqueta de rol junto a la sección */
+.sidebar-rol-badge {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    margin-left: 6px;
+    vertical-align: middle;
+    background: rgba(255,255,255,.12);
+    color: #fff;
 }
 
+/* Contenido */
 .crm-wrapper {
     display: flex;
     min-height: 100vh;
 }
 .crm-wrapper .main-content {
     flex: 1;
-    margin-left: 240px;
+    margin-left: 248px;
     min-width: 0;
-    padding: 24px 28px;
-    background: var(--bg-subtle, #f8fafc);
+    padding: 28px 32px 40px;
+    background: var(--bg-body, #f5f4f1);
 }
 
-button.sidebar-link {
-    width: 100%;
-    border: none;
-    background: transparent;
-    font: inherit;
-    font-family: inherit;
-    cursor: pointer;
-    text-align: left;
-}
+/* ── Celular: barra de arriba y barra de abajo ─────────────────────────── */
+.crm-topbar,
+.crm-bottomnav,
+.sidebar-overlay { display: none; }
 
-/* Notif panel */
-.crm-notif-panel {
-    margin: 0 10px 10px;
+.crm-topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 90;
+    height: 56px;
+    padding: 0 6px;
+    align-items: center;
+    gap: 4px;
+    background: #111110;
+}
+.crm-topbar .sidebar-toggle,
+.crm-topbar-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
     border-radius: 10px;
-    background: rgba(10, 15, 28, 0.85);
-    border: 1px solid rgba(243, 195, 50, 0.2);
-    max-height: 340px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(243,195,50,.25) transparent;
+    background: none;
+    color: #fff;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
 }
-.crm-notif-panel::-webkit-scrollbar { width: 4px; }
-.crm-notif-panel::-webkit-scrollbar-thumb { background: rgba(243,195,50,.25); border-radius: 4px; }
-.crm-notif-panel .notif-item { font-size: 12px; color: rgba(255,255,255,.88); padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; text-align: left; width: 100%; background: none; border-left: none; border-right: none; border-top: none; }
-.crm-notif-panel .notif-item:last-child { border-bottom: none !important; }
-.crm-notif-panel .notif-item:hover { background: rgba(255,255,255,.05) !important; }
-.crm-notif-panel .notif-item.is-unread { font-weight: 600; }
-.crm-notif-panel .notif-item.is-unread:hover { background: rgba(243,195,50,.09) !important; }
-.crm-notif-panel .notif-meta { font-size: 10px; color: rgba(255, 255, 255, 0.45); margin-top: 4px; }
-.crm-notif-actions { display: flex; gap: 6px; padding: 10px 10px 6px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,.06); }
-.crm-notif-actions button { font-size: 10px; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); cursor: pointer; font-weight: 600; transition: background .15s, color .15s; }
-.crm-notif-actions button:hover { background: rgba(255,255,255,.13); color: #fff; }
-
-/* Rol badge en sidebar */
-.sidebar-rol-badge {
-    display: inline-block;
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .5px;
-    padding: 2px 7px;
-    border-radius: 99px;
-    margin-left: 6px;
-    vertical-align: middle;
+.crm-topbar-marca {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1;
+    text-decoration: none;
 }
-.sidebar-rol-badge.coordinador { background: rgba(59,130,246,.25); color: #93c5fd; }
-.sidebar-rol-badge.superadmin  { background: rgba(243,195,50,.2);  color: #fbbf24; }
+.crm-bottomnav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 90;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid rgba(17,17,16,.08);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+}
+.crm-bottomnav a,
+.crm-bottomnav button {
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 11.5px;
+    color: #6b6a65;
+    text-decoration: none;
+    cursor: pointer;
+}
+.crm-bottomnav i { font-size: 20px; }
+.crm-bottomnav .activo { color: #111110; font-weight: 700; }
+.crm-bottomnav .crm-bottomnav-mas {
+    justify-self: center;
+    width: 52px;
+    min-height: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: #111110;
+    color: #f5f4f1;
+}
+.crm-bottomnav .crm-bottomnav-mas i { font-size: 22px; }
 
 @media (max-width: 1024px) {
-    .crm-sidebar { transform: translateX(-100%); }
+    .crm-sidebar { transform: translateX(-100%); z-index: 120; }
     .crm-sidebar.open { transform: translateX(0); }
-    .sidebar-toggle { display: flex; }
+    .crm-topbar { display: flex; }
+    .crm-bottomnav { display: grid; }
+    .sidebar-overlay { position: fixed; inset: 0; background: rgba(17,17,16,.45); z-index: 110; }
     .sidebar-overlay.open { display: block; }
-    .crm-wrapper .main-content { margin-left: 0; padding: 60px 16px 20px; }
+    .crm-wrapper .main-content { margin-left: 0; padding: 76px 16px 104px; }
 }
 </style>
 
 <!-- Overlay mobile -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<!-- Botón hamburguesa mobile -->
-<button class="sidebar-toggle" id="sidebarToggle" aria-label="Abrir menú">
-    <i class="bi bi-list"></i>
-</button>
+<!-- Celular: barra de arriba con el menú y la marca -->
+<header class="crm-topbar">
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Abrir menú" aria-controls="crmSidebar" aria-expanded="false">
+        <i class="bi bi-list"></i>
+    </button>
+    <a href="<?= $_inicio ?>" class="crm-topbar-marca" aria-label="Libertyfin Seguros · Inicio">
+        <span class="sidebar-marca-a">LIBERTYFIN</span><span class="sidebar-marca-b">SEGUROS</span>
+    </a>
+    <span class="crm-topbar-btn" aria-hidden="true"></span>
+</header>
 
 <aside class="crm-sidebar" id="crmSidebar" role="navigation" aria-label="Menú del CRM">
 
-    <!-- Logo -->
-    <a href="<?= $_inicio ?>" class="sidebar-logo-wrap">
-        <div class="sidebar-logo-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-        </div>
-        <div>
-            <div class="sidebar-logo-text">CRM Seguros</div>
-            <div class="sidebar-logo-sub">CRM</div>
-        </div>
+    <!-- Marca, como en el login -->
+    <a href="<?= $_inicio ?>" class="sidebar-logo-wrap" aria-label="Libertyfin Seguros · Inicio">
+        <span class="sidebar-marca-a">LIBERTYFIN</span>
+        <span class="sidebar-marca-b">SEGUROS</span>
     </a>
 
     <nav class="sidebar-nav">
@@ -625,20 +678,39 @@ button.sidebar-link {
     <div class="sidebar-footer">
         <div class="sidebar-user">
             <div class="sidebar-user-avatar"><?php echo htmlspecialchars($_iniciales); ?></div>
-            <div style="min-width:0;">
+            <div class="sidebar-user-info">
                 <div class="sidebar-user-name"><?php echo htmlspecialchars($_agenteNombre); ?></div>
-                <div class="sidebar-user-role"><?php echo htmlspecialchars(\App\Models\AgentModel::labelPuesto($_agente['puesto'] ?? null, $_agenteRol)); ?></div>
+                <div class="sidebar-user-role"><?php echo htmlspecialchars(\App\Models\AgentModel::labelPuesto($_agente['puesto'] ?? null, $_agenteRol) . ($_agenciaNombre !== '' ? ' · ' . $_agenciaNombre : '')); ?></div>
             </div>
+            <form method="POST" action="/logout" id="formLogout" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(SessionManager::getCsrfToken(), ENT_QUOTES); ?>">
+                <button type="submit" class="sidebar-logout" aria-label="Cerrar sesión" title="Cerrar sesión">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
         </div>
-        <form method="POST" action="/logout" id="formLogout" style="margin:0;">
-            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(SessionManager::getCsrfToken(), ENT_QUOTES); ?>">
-            <button type="submit" class="sidebar-logout" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
-                <i class="bi bi-box-arrow-left" style="font-size:16px;"></i>
-                Cerrar sesión
-            </button>
-        </form>
     </div>
 </aside>
+
+<!-- Celular: barra de abajo -->
+<nav class="crm-bottomnav" aria-label="Secciones">
+    <?php foreach ($_navAbajo as $_it):
+        $_esMas = !empty($_it[3]);
+        $_act   = $_navAbajoActivo($_it[0]); ?>
+    <a href="<?= e($_it[0]) ?>"
+       class="<?= $_esMas ? 'crm-bottomnav-mas' : ($_act ? 'activo' : '') ?>"
+       <?= $_act ? 'aria-current="page"' : '' ?>
+       <?= $_esMas ? 'aria-label="' . e($_it[2]) . '"' : '' ?>>
+        <i class="bi <?= $_it[1] ?>" aria-hidden="true"></i>
+        <?php if (!$_esMas): ?><?= e($_it[2]) ?><?php endif; ?>
+    </a>
+    <?php endforeach; ?>
+    <?php for ($_i = count($_navAbajo); $_i < 4; $_i++): ?><span aria-hidden="true"></span><?php endfor; ?>
+    <button type="button" data-abrir-menu aria-controls="crmSidebar">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+        Menú
+    </button>
+</nav>
 
 <script src="<?= asset_url('js/navbar.js') ?>" nonce="<?= $cspNonce ?? '' ?>"></script>
 <?php // Precarga la sección al pasar el mouse por el menú para que abra al instante.

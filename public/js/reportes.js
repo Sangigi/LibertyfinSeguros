@@ -10,19 +10,21 @@
 // COLORES (igual que dashboard.js)
 // =============================================
 const COLORS = {
-    primary    : '#0ea5e9',
-    primaryDark: '#0284c7',
-    success    : '#10b981',
-    warning    : '#f59e0b',
-    danger     : '#ef4444',
-    info       : '#3b82f6',
-    purple     : '#8b5cf6',
-    neutral    : '#64748b',
-    background : '#f1f5f9',
-    text       : '#1e293b',
-    textLight  : '#64748b',
-    gridLine   : '#e2e8f0'
+    primary    : '#111110',
+    primaryDark: '#2a2a28',
+    success    : '#2f8a4f',
+    warning    : '#c98a12',
+    danger     : '#c0453b',
+    info       : '#2f5fd0',
+    purple     : '#5f5e5a',
+    neutral    : '#8a8983',
+    soft       : '#b9b6ad',
+    background : '#f5f4f1',
+    text       : '#111110',
+    textLight  : '#6b6a65',
+    gridLine   : '#ebe9e4'
 };
+const FUENTE = '"Google Sans", Inter, "Segoe UI", sans-serif';
 
 // =============================================
 // CLASE BASE
@@ -56,7 +58,7 @@ class BaseChart {
     }
 
     drawText(text, x, y, opts = {}) {
-        const { color = COLORS.text, font = '12px Segoe UI', align = 'center', baseline = 'middle' } = opts;
+        const { color = COLORS.text, font = '12px ' + FUENTE, align = 'center', baseline = 'middle' } = opts;
         this.ctx.fillStyle  = color;
         this.ctx.font       = font;
         this.ctx.textAlign  = align;
@@ -111,7 +113,7 @@ class MultiLineChart extends BaseChart {
         // Guard: necesitamos al menos 2 puntos
         if (!this.data || this.data.length < 2) {
             this.drawText('Sin datos suficientes', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '13px Segoe UI'
+                color: COLORS.textLight, font: '13px ' + FUENTE
             });
             return;
         }
@@ -125,7 +127,7 @@ class MultiLineChart extends BaseChart {
         // Guard: si todos los valores son 0
         if (maxVal === 0) {
             this.drawText('Sin datos para este período', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '13px Segoe UI'
+                color: COLORS.textLight, font: '13px ' + FUENTE
             });
             return;
         }
@@ -144,14 +146,14 @@ class MultiLineChart extends BaseChart {
             this.ctx.lineTo(this.width - padding, y);
             this.ctx.stroke();
             this.ctx.setLineDash([]);
-            this.drawText(val.toString(), padding - 12, y, { color: COLORS.textLight, font: '10px Segoe UI', align: 'right' });
+            this.drawText(val.toString(), padding - 12, y, { color: COLORS.textLight, font: '10px ' + FUENTE, align: 'right' });
         }
 
         // Etiquetas eje X
         const spacing = chartW / (this.data.length - 1);
         this.data.forEach((item, i) => {
             const x = padding + i * spacing;
-            this.drawText(item.mes, x, this.height - padding + 18, { color: COLORS.textLight, font: '11px Segoe UI' });
+            this.drawText(item.mes, x, this.height - padding + 18, { color: COLORS.textLight, font: '11px ' + FUENTE });
         });
 
         // Cada línea
@@ -208,7 +210,7 @@ class MultiLineChart extends BaseChart {
                 this.ctx.beginPath();
                 this.ctx.arc(lx, 18, 5, 0, Math.PI * 2);
                 this.ctx.fill();
-                this.drawText(lc.label, lx + 12, 18, { color: COLORS.text, font: '11px Segoe UI', align: 'left' });
+                this.drawText(lc.label, lx + 12, 18, { color: COLORS.text, font: '11px ' + FUENTE, align: 'left' });
             });
         }
     }
@@ -244,7 +246,7 @@ class HBarChart extends BaseChart {
 
             // Etiqueta
             this.drawText(item.tipo || item.tipo, padding + labelW - 8, y + barH / 2, {
-                color: COLORS.text, font: '12px Segoe UI', align: 'right'
+                color: COLORS.text, font: '12px ' + FUENTE, align: 'right'
             });
 
             // Fondo
@@ -267,7 +269,7 @@ class HBarChart extends BaseChart {
             // Valor
             if (progress === 1) {
                 this.drawText(item.total.toString(), x + bw + 10, y + barH / 2, {
-                    color: COLORS.text, font: 'bold 12px Segoe UI', align: 'left'
+                    color: COLORS.text, font: 'bold 12px ' + FUENTE, align: 'left'
                 });
             }
         });
@@ -298,7 +300,7 @@ class DonutChartR extends BaseChart {
         const total = this.data.reduce((s, d) => s + d.total, 0);
         if (total === 0) {
             this.drawText('Sin datos', this.width / 2, this.height / 2, {
-                color: COLORS.textLight, font: '14px Segoe UI'
+                color: COLORS.textLight, font: '14px ' + FUENTE
             });
             return;
         }
@@ -320,7 +322,7 @@ class DonutChartR extends BaseChart {
                 const lx   = cx + Math.cos(mid) * lr;
                 const ly   = cy + Math.sin(mid) * lr;
                 const pct  = Math.round(item.total / total * 100);
-                this.drawText(`${pct}%`, lx, ly, { color: COLORS.text, font: 'bold 12px Segoe UI' });
+                this.drawText(`${pct}%`, lx, ly, { color: COLORS.text, font: 'bold 12px ' + FUENTE });
             }
 
             angle += slice;
@@ -328,8 +330,8 @@ class DonutChartR extends BaseChart {
 
         // Centro
         if (progress === 1) {
-            this.drawText(total.toString(), cx, cy - 8, { color: COLORS.text, font: 'bold 26px Segoe UI' });
-            this.drawText('ventas', cx, cy + 14, { color: COLORS.textLight, font: '11px Segoe UI' });
+            this.drawText(total.toString(), cx, cy - 8, { color: COLORS.text, font: 'bold 26px ' + FUENTE });
+            this.drawText('ventas', cx, cy + 14, { color: COLORS.textLight, font: '11px ' + FUENTE });
         }
     }
 }
@@ -345,8 +347,8 @@ function initReportesCharts() {
             'chartEvolucion',
             datosEvolucion,
             [
-                { key: 'clientes',     color: COLORS.primary, label: 'Clientes' },
-                { key: 'ventas',       color: COLORS.success, label: 'Ventas'   },
+                { key: 'clientes',     color: COLORS.soft,    label: 'Clientes' },
+                { key: 'ventas',       color: COLORS.primary, label: 'Ventas'   },
                 { key: 'cotizaciones', color: COLORS.warning, label: 'Cotizaciones' }
             ],
             { padding: 48 }
@@ -358,7 +360,7 @@ function initReportesCharts() {
         new HBarChart(
             'chartVehiculos',
             datosVehiculos,
-            [COLORS.primary, COLORS.success, COLORS.warning, COLORS.info, COLORS.danger],
+            [COLORS.primary, '#5f5e5a', COLORS.neutral, COLORS.soft, '#d9d7cf'],
             { padding: 36 }
         ).draw();
     }
@@ -368,7 +370,7 @@ function initReportesCharts() {
         new DonutChartR(
             'chartCoberturas',
             datosCoberturas,
-            [COLORS.primary, COLORS.success, COLORS.warning, '#8b5cf6'],
+            [COLORS.primary, '#5f5e5a', COLORS.neutral, COLORS.soft],
             { height: 220, padding: 30 }
         ).draw();
     }

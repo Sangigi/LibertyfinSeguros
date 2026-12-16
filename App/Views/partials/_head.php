@@ -23,6 +23,9 @@ if (!isset($cspNonce)) {
 <meta name="csrf-token" content="<?= e(\App\Security\SessionManager::getCsrfToken()) ?>">
 <title><?= e($pageTitle) ?> | <?= e(CRM_MARCA) ?></title>
 <script src="<?= asset_url('js/csrf.js') ?>" nonce="<?= $cspNonce ?>"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap">
 <link rel="stylesheet" href="<?= asset_url('css/styles.css') ?>">
 <link rel="stylesheet" href="<?= asset_url('css/crm-theme.css') ?>">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
@@ -37,15 +40,10 @@ if (!isset($cspNonce)) {
     --border-color:    var(--border);
     --border-radius:   var(--radius-md);
     --border-radius-sm:var(--radius-sm);
-    --text-primary:    #0f172a;
-    --text-secondary:  #475569;
-    --text-muted:      #94a3b8;
     --success-color:   var(--success);
     --danger-color:    var(--danger);
     --warning-color:   var(--warning);
     --info-color:      var(--info);
-    --success-light:   rgba(34,197,94,.12);
-    --danger-light:    rgba(239,68,68,.12);
-    --warning-light:   rgba(245,158,11,.12);
+    /* Los textos y los tonos claros de estado salen de crm-theme.css. */
 }
 </style>

@@ -926,8 +926,8 @@ if (empty($historial)) {
 }
 
 $estadosCliente=['nuevo'=>['label'=>'Nuevo','class'=>'badge-info'],'contactado'=>['label'=>'Contactado','class'=>'badge-warning'],
-    'con_cotizacion'=>['label'=>'Con Cotización','class'=>'badge-success'],'sin_contactar'=>['label'=>'Sin Contactar','class'=>'badge-danger'],
-    'cerrado'=>['label'=>'Cerrado','class'=>'badge-success'],'perdido'=>['label'=>'Perdido','class'=>'badge-neutral']];
+    'con_cotizacion'=>['label'=>'Con cotización','class'=>'badge-dark'],'sin_contactar'=>['label'=>'Sin contactar','class'=>'badge-neutral'],
+    'cerrado'=>['label'=>'Cerrado','class'=>'badge-success'],'perdido'=>['label'=>'Perdido','class'=>'badge-danger']];
 $estadosCot=['pendiente'=>['label'=>'Pendiente','class'=>'badge-warning'],'enviada'=>['label'=>'Enviada','class'=>'badge-info'],
     'aceptada'=>['label'=>'Aceptada','class'=>'badge-success'],'rechazada'=>['label'=>'Rechazada','class'=>'badge-danger'],
     'pagado'=>['label'=>'Pagado','class'=>'badge-success']];
@@ -1011,9 +1011,9 @@ $pageTitle=$nombreCompleto;
                 <div class="client-header-info">
                     <h1 class="client-header-name"><?php echo htmlspecialchars($nombreCompleto); ?></h1>
                     <div class="client-header-meta">
-                        <span><?= icono('envelope') ?> <?php echo htmlspecialchars($cliente['correo']); ?></span>
-                        <?php if (!empty($cliente['telefono'])): ?><span><?= icono('telephone') ?> <?php echo htmlspecialchars($cliente['telefono']); ?></span><?php endif; ?>
-                        <?php if (!empty($cliente['ciudad'])): ?><span><?= icono('geo-alt') ?> <?php echo htmlspecialchars($cliente['ciudad']); ?></span><?php endif; ?>
+                        <span><?= icono('envelope') ?> <?php echo htmlspecialchars((string) ($cliente['correo'] ?? '')); ?></span>
+                        <?php if (!empty($cliente['telefono'])): ?><span><?= icono('telephone') ?> <?php echo htmlspecialchars((string) ($cliente['telefono'] ?? '')); ?></span><?php endif; ?>
+                        <?php if (!empty($cliente['ciudad'])): ?><span><?= icono('geo-alt') ?> <?php echo htmlspecialchars((string) ($cliente['ciudad'] ?? '')); ?></span><?php endif; ?>
                     </div>
                     <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                         <span class="badge" style="background:rgba(255,255,255,.25);color:#fff;"><?php echo $estadoInfo['label']; ?></span>
@@ -1041,10 +1041,10 @@ $pageTitle=$nombreCompleto;
                     </div>
                     <div class="card-body">
                         <div class="info-grid">
-                            <div class="info-item"><span class="info-label">Nombre</span><span class="info-value"><?php echo htmlspecialchars($cliente['nombre']); ?></span></div>
-                            <div class="info-item"><span class="info-label">Ap. Paterno</span><span class="info-value"><?php echo htmlspecialchars($cliente['apellido_paterno']); ?></span></div>
+                            <div class="info-item"><span class="info-label">Nombre</span><span class="info-value"><?php echo htmlspecialchars((string) ($cliente['nombre'] ?? '')); ?></span></div>
+                            <div class="info-item"><span class="info-label">Ap. Paterno</span><span class="info-value"><?php echo htmlspecialchars((string) ($cliente['apellido_paterno'] ?? '')); ?></span></div>
                             <div class="info-item"><span class="info-label">Ap. Materno</span><span class="info-value"><?php echo htmlspecialchars($cliente['apellido_materno']?:'—'); ?></span></div>
-                            <div class="info-item"><span class="info-label">Correo</span><span class="info-value"><?php echo htmlspecialchars($cliente['correo']); ?></span></div>
+                            <div class="info-item"><span class="info-label">Correo</span><span class="info-value"><?php echo htmlspecialchars((string) ($cliente['correo'] ?? '')); ?></span></div>
                             <div class="info-item"><span class="info-label">Teléfono</span><span class="info-value"><?php echo htmlspecialchars($cliente['telefono']?:'—'); ?></span></div>
                             <div class="info-item"><span class="info-label">Sexo</span><span class="info-value"><?php echo ucfirst($cliente['sexo']?:'—'); ?></span></div>
                             <div class="info-item"><span class="info-label">Estado Civil</span><span class="info-value"><?php echo ucwords(str_replace('_',' ',$cliente['estado_civil']?:'—')); ?></span></div>
@@ -1102,7 +1102,7 @@ $pageTitle=$nombreCompleto;
         <?php endif; ?>
         <?php if (!empty($vehiculo['info_adicional'])): ?>
         <div style="margin-top:8px;background:var(--bg-secondary);border-radius:8px;padding:12px;font-size:12px;color:var(--text-secondary);">
-            <?= icono('pencil-square') ?> <?= nl2br(htmlspecialchars($vehiculo['info_adicional'])) ?>
+            <?= icono('pencil-square') ?> <?= nl2br(htmlspecialchars((string) ($vehiculo['info_adicional'] ?? ''))) ?>
         </div>
         <?php endif; ?>
         <?php else: ?>
@@ -1332,7 +1332,7 @@ $pageTitle=$nombreCompleto;
                                 <span style="font-size:22px;"><?php echo $_iconD; ?></span>
                                 <div style="flex:1;min-width:0;">
                                     <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?php echo htmlspecialchars($_dp['nombre_original'] ?? $_dp['nombre_archivo']); ?></div>
-                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($_dp['_folio']); ?> · <?php echo htmlspecialchars($_dp['_compania']); ?></div>
+                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($_dp['_folio'] ?? '')); ?> · <?php echo htmlspecialchars((string) ($_dp['_compania'] ?? '')); ?></div>
                                 </div>
                                 <?php if ($_urlD): ?>
                                 <a href="<?php echo $_urlD; ?>" target="_blank" class="btn btn-sm btn-outline" style="font-size:11px;padding:3px 10px;">Ver</a>
@@ -1364,10 +1364,10 @@ $pageTitle=$nombreCompleto;
                                         <span class="badge-pendiente-pago"><?= icono('hourglass-split') ?> Pago pendiente</span>
                                         <?php endif; ?>
                                         <?php if ($pol['idrive_subido']): ?><span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:99px;font-weight:600;"><?= icono('cloud') ?> iDrive</span><?php endif; ?>
-                                        <?php if (!empty($pol['compania'])): ?><span style="font-size:12px;font-weight:600;"><?php echo htmlspecialchars($pol['compania']); ?></span><?php endif; ?>
+                                        <?php if (!empty($pol['compania'])): ?><span style="font-size:12px;font-weight:600;"><?php echo htmlspecialchars((string) ($pol['compania'] ?? '')); ?></span><?php endif; ?>
                                     </div>
                                     <?php if (!empty($pol['numero_poliza'])): ?>
-                                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;"># <?php echo htmlspecialchars($pol['numero_poliza']); ?></div>
+                                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;"># <?php echo htmlspecialchars((string) ($pol['numero_poliza'] ?? '')); ?></div>
                                     <?php endif; ?>
                                     <div style="font-size:12px;color:var(--text-secondary);display:flex;gap:12px;flex-wrap:wrap;">
                                         <?php if ($pol['fecha_inicio']): ?><span><?= icono('calendar-event') ?> <?php echo date('d/m/Y',strtotime($pol['fecha_inicio'])); ?></span><?php endif; ?>
@@ -1379,7 +1379,7 @@ $pageTitle=$nombreCompleto;
                                         <?php endif; ?>
                                         <?php if (!empty($pol['frecuencia_renovacion'])): ?><span><?= icono('arrow-repeat') ?> <?php echo ucfirst($pol['frecuencia_renovacion']); ?></span><?php endif; ?>
                                     </div>
-                                    <?php if (!empty($pol['notas'])): ?><div style="font-size:12px;color:var(--text-muted);margin-top:6px;"><?php echo htmlspecialchars($pol['notas']); ?></div><?php endif; ?>
+                                    <?php if (!empty($pol['notas'])): ?><div style="font-size:12px;color:var(--text-muted);margin-top:6px;"><?php echo htmlspecialchars((string) ($pol['notas'] ?? '')); ?></div><?php endif; ?>
                                 </div>
                                 <div style="display:flex;gap:6px;flex-shrink:0;align-items:center;">
                                         <?php if (!empty($pol['cotizacion_id'])): ?>
@@ -1389,7 +1389,7 @@ $pageTitle=$nombreCompleto;
                                     <?php if ($puedeGestionarPolizas): ?>
                                         <?php if ($urlP): ?>
                                     <a href="<?php echo $urlP; ?>" target="_blank" class="btn btn-sm btn-outline" title="Ver"><?= icono('eye') ?></a>
-                                    <a href="<?php echo $urlP; ?>" download="<?php echo htmlspecialchars($pol['nombre_original']); ?>" class="btn btn-sm btn-outline" title="Descargar">⬇</a>
+                                    <a href="<?php echo $urlP; ?>" download="<?php echo htmlspecialchars((string) ($pol['nombre_original'] ?? '')); ?>" class="btn btn-sm btn-outline" title="Descargar">⬇</a>
                                         <?php endif; ?>
                                     <button class="btn btn-sm btn-outline" data-action="det-editarPoliza" data-pol="<?php echo htmlspecialchars(json_encode($pol),ENT_QUOTES); ?>" title="Editar"><?= icono('pencil') ?></button>
                                     <button class="btn btn-sm btn-outline" data-action="det-eliminarPoliza" data-id="<?php echo $pol['id']; ?>" title="Eliminar" style="color:var(--danger-color,#ef4444);"><?= icono('trash') ?></button>
@@ -1428,7 +1428,7 @@ $pageTitle=$nombreCompleto;
                                 <span style="font-family:'Courier New',monospace;background:var(--info-light,#eff6ff);color:var(--accent-color,#0ea5e9);padding:2px 8px;border-radius:4px;">
                                     <?php echo htmlspecialchars($cot['folio']??'#'.$cot['id']); ?>
                                 </span>
-                                <?php echo htmlspecialchars($cot['compania']); ?> — <?php echo htmlspecialchars($cot['tipo_cobertura']); ?>
+                                <?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?> — <?php echo htmlspecialchars((string) ($cot['tipo_cobertura'] ?? '')); ?>
                             </div>
                             <?php foreach ($pagos as $pago):
                                 $mLabel = $metodosLabel[$pago['metodo_pago']] ?? $pago['metodo_pago'];
@@ -1452,7 +1452,7 @@ $pageTitle=$nombreCompleto;
                                 <div style="font-size:20px;"><?= icono('cash-coin') ?></div>
                                 <div style="flex:1;">
                                     <div style="font-weight:600;"><?php echo $mLabel; ?></div>
-                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo date('d/m/Y', strtotime($pago['fecha_pago'] ?? $pago['creada_en'] ?? 'now')); ?><?php if ($pago['notas']): ?> · <?php echo htmlspecialchars($pago['notas']); ?><?php endif; ?></div>
+                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo date('d/m/Y', strtotime($pago['fecha_pago'] ?? $pago['creada_en'] ?? 'now')); ?><?php if ($pago['notas']): ?> · <?php echo htmlspecialchars((string) ($pago['notas'] ?? '')); ?><?php endif; ?></div>
                                 </div>
                                 <?php if ($pago['monto']>0): ?><div style="font-weight:700;color:var(--success-color,#22c55e);">$<?php echo number_format((float)$pago['monto'],2); ?></div><?php endif; ?>
                                 <?php if ($urlPago): ?><a href="<?php echo $urlPago; ?>" target="_blank" class="btn btn-sm btn-outline" title="Ver comprobante"><?= icono('paperclip') ?></a><?php endif; ?>
@@ -1476,11 +1476,11 @@ $pageTitle=$nombreCompleto;
                         <div class="timeline-item hist-item">
                             <div class="timeline-marker"><?php echo $inf; ?></div>
                             <div style="flex:1;">
-                                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($ev['titulo']); ?></div>
-                                <?php if (!empty($ev['descripcion'])): ?><div style="font-size:13px;color:var(--text-secondary);margin-top:3px;"><?php echo htmlspecialchars($ev['descripcion']); ?></div><?php endif; ?>
+                                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($ev['titulo'] ?? '')); ?></div>
+                                <?php if (!empty($ev['descripcion'])): ?><div style="font-size:13px;color:var(--text-secondary);margin-top:3px;"><?php echo htmlspecialchars((string) ($ev['descripcion'] ?? '')); ?></div><?php endif; ?>
                                 <div class="timeline-meta">
                                     <span><?php echo date('d/m/Y H:i',strtotime($ev['fecha'])); ?></span>
-                                    <?php if (!empty($ev['agente_nombre'])): ?><span>· <?php echo htmlspecialchars($ev['agente_nombre']); ?></span><?php endif; ?>
+                                    <?php if (!empty($ev['agente_nombre'])): ?><span>· <?php echo htmlspecialchars((string) ($ev['agente_nombre'] ?? '')); ?></span><?php endif; ?>
                                 </div>
                             </div>
                         </div>
@@ -1499,8 +1499,8 @@ $pageTitle=$nombreCompleto;
                     <div class="card-body">
                         <?php foreach ($notas as $nota): ?>
                         <div style="padding:10px 0;border-bottom:1px solid var(--border-color,#e5e7eb);font-size:13px;">
-                            <div style="white-space:pre-line;"><?php echo nl2br(htmlspecialchars($nota['texto'])); ?></div>
-                            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;"><?php echo date('d/m/Y H:i',strtotime($nota['fecha'])); ?><?php if (!empty($nota['agente_nombre'])): ?> · <?php echo htmlspecialchars($nota['agente_nombre']); ?><?php endif; ?></div>
+                            <div style="white-space:pre-line;"><?php echo nl2br(htmlspecialchars((string) ($nota['texto'] ?? ''))); ?></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;"><?php echo date('d/m/Y H:i',strtotime($nota['fecha'])); ?><?php if (!empty($nota['agente_nombre'])): ?> · <?php echo htmlspecialchars((string) ($nota['agente_nombre'] ?? '')); ?><?php endif; ?></div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -1513,9 +1513,9 @@ $pageTitle=$nombreCompleto;
                 <div class="card mb-24">
                     <div class="card-header"><h3 class="card-title">Acciones Rápidas</h3></div>
                     <div class="card-body">
-                        <a href="mailto:<?php echo htmlspecialchars($cliente['correo']); ?>" class="quick-action-btn"><?= icono('envelope') ?> Enviar Correo</a>
+                        <a href="mailto:<?php echo htmlspecialchars((string) ($cliente['correo'] ?? '')); ?>" class="quick-action-btn"><?= icono('envelope') ?> Enviar Correo</a>
                         <?php if (!empty($cliente['telefono'])): ?>
-                        <a href="tel:<?php echo htmlspecialchars($cliente['telefono']); ?>" class="quick-action-btn"><?= icono('telephone') ?> Llamar al Cliente</a>
+                        <a href="tel:<?php echo htmlspecialchars((string) ($cliente['telefono'] ?? '')); ?>" class="quick-action-btn"><?= icono('telephone') ?> Llamar al Cliente</a>
                         <a href="https://wa.me/<?php echo preg_replace('/\D/','',$cliente['telefono']); ?>" target="_blank" class="quick-action-btn"><?= icono('whatsapp') ?> WhatsApp</a>
                         <?php endif; ?>
                         <a href="<?php echo htmlspecialchars($urlNuevaCot); ?>" class="quick-action-btn"><?= icono('clipboard') ?> Nueva Cotización</a>
@@ -1563,9 +1563,9 @@ $BADGE_PAGO_CL = [
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                                 <div style="flex:1;min-width:0;">
                                     <?php if (!empty($cot['folio'])): ?>
-                                    <div style="font-family:'Courier New',monospace;font-size:11px;font-weight:700;color:var(--accent-color,#0ea5e9);background:var(--info-light,#eff6ff);padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:5px;"><?php echo htmlspecialchars($cot['folio']); ?></div>
+                                    <div style="font-family:'Courier New',monospace;font-size:11px;font-weight:700;color:var(--accent-color,#0ea5e9);background:var(--info-light,#eff6ff);padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:5px;"><?php echo htmlspecialchars((string) ($cot['folio'] ?? '')); ?></div>
                                     <?php endif; ?>
-                                    <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars($cot['compania']); ?> &mdash; <?php echo htmlspecialchars($cot['tipo_cobertura']); ?></div>
+                                    <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?> &mdash; <?php echo htmlspecialchars((string) ($cot['tipo_cobertura'] ?? '')); ?></div>
                                     <?php
                                     // Mostrar datos de vehículo distintos por cotización (si los hay en detalles_ramo)
                                     $_dr = $cot['detalles_ramo'] ?? [];
@@ -1711,7 +1711,7 @@ $BADGE_PAGO_CL = [
                                     <?php foreach ($cl['items'] as $tipo => $item): ?>
                                     <div class="checklist-item <?php echo $item['subido'] ? 'ok' : 'pending'; ?>">
                                         <div class="checklist-dot <?php echo $item['subido'] ? 'ok' : 'pending'; ?>"></div>
-                                        <span><?php echo htmlspecialchars($item['label']); ?></span>
+                                        <span><?php echo htmlspecialchars((string) ($item['label'] ?? '')); ?></span>
                                     </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -2292,15 +2292,15 @@ document.getElementById('pagoComprobanteFile')?.addEventListener('change', funct
             <div style="font-size:11px;font-weight:700;color:var(--accent-color);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;">Datos personales</div>
             <div class="form-row">
                 <div class="form-group"><label class="form-label required">Nombre</label>
-                    <input type="text" class="form-input" id="ec_nombre" value="<?php echo htmlspecialchars($cliente['nombre']); ?>"></div>
+                    <input type="text" class="form-input" id="ec_nombre" value="<?php echo htmlspecialchars((string) ($cliente['nombre'] ?? '')); ?>"></div>
                 <div class="form-group"><label class="form-label required">Ap. Paterno</label>
-                    <input type="text" class="form-input" id="ec_apellido_paterno" value="<?php echo htmlspecialchars($cliente['apellido_paterno']); ?>"></div>
+                    <input type="text" class="form-input" id="ec_apellido_paterno" value="<?php echo htmlspecialchars((string) ($cliente['apellido_paterno'] ?? '')); ?>"></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label class="form-label">Ap. Materno</label>
                     <input type="text" class="form-input" id="ec_apellido_materno" value="<?php echo htmlspecialchars($cliente['apellido_materno']??''); ?>"></div>
                 <div class="form-group"><label class="form-label required">Correo</label>
-                    <input type="email" class="form-input" id="ec_correo" value="<?php echo htmlspecialchars($cliente['correo']); ?>"></div>
+                    <input type="email" class="form-input" id="ec_correo" value="<?php echo htmlspecialchars((string) ($cliente['correo'] ?? '')); ?>"></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label class="form-label">Teléfono</label>

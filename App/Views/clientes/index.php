@@ -269,10 +269,10 @@ sort($ciudades);
 $estados_cliente = [
     'nuevo'          => ['label'=>'Nuevo',          'class'=>'badge-info'],
     'contactado'     => ['label'=>'Contactado',      'class'=>'badge-warning'],
-    'con_cotizacion' => ['label'=>'Con Cotización',  'class'=>'badge-success'],
-    'sin_contactar'  => ['label'=>'Sin Contactar',   'class'=>'badge-danger'],
+    'con_cotizacion' => ['label'=>'Con cotización',  'class'=>'badge-dark'],
+    'sin_contactar'  => ['label'=>'Sin contactar',   'class'=>'badge-neutral'],
     'cerrado'        => ['label'=>'Cerrado',          'class'=>'badge-success'],
-    'perdido'        => ['label'=>'Perdido',          'class'=>'badge-neutral'],
+    'perdido'        => ['label'=>'Perdido',          'class'=>'badge-danger'],
 ];
 
 // Conteos por ramo (según modo)
@@ -330,7 +330,7 @@ $pageTitle = 'Clientes';
                                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                             </svg>
                         </span>
-                        <?php echo $esCoordinador ? 'Todos los Clientes' : 'Gestión de Clientes'; ?>
+                        <?php echo $esCoordinador ? 'Todos los clientes' : 'Clientes'; ?>
                         <?php if ($ramo): ?>
                         <span style="font-size:14px;font-weight:400;color:var(--text-muted);margin-left:8px;">
                             — <?php echo (isset($ramos_info[$ramo]) ? icono($ramos_info[$ramo]['icono']) : '').' '.htmlspecialchars($ramos_info[$ramo]['label']??$ramo); ?>
@@ -338,35 +338,32 @@ $pageTitle = 'Clientes';
                         <?php endif; ?>
                     </h1>
                     <p class="page-subtitle">
-                        <?php echo $esCoordinador
-                            ? 'Vista global — todos los asesores y ramos'
-                            : 'Administra y da seguimiento a todos tus clientes'; ?>
+                        <?php echo $total_clientes . ' cliente' . ($total_clientes === 1 ? '' : 's') . ' · '
+                            . ($ramo ? htmlspecialchars($ramos_info[$ramo]['label'] ?? $ramo) : 'todos los ramos')
+                            . ($esCoordinador ? ' · todos los asesores' : ''); ?>
                     </p>
                 </div>
                 <div class="page-actions">
                     <?php if ($esCoordinador): ?>
                     <a href="/admin?tab=asesores" class="btn btn-outline"><?= icono('people') ?> Ver Asesores</a>
                     <?php endif; ?>
-                    <button class="btn btn-primary" data-open-modal="modalNuevoCliente">+ Nuevo Cliente</button>
+                    <button class="btn btn-primary" data-open-modal="modalNuevoCliente"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo cliente</button>
                 </div>
             </div>
         </header>
 
-        <!-- Stats -->
-        <section class="stats-grid" style="grid-template-columns:repeat(5,1fr);">
-            <?php foreach ([
-                [$total_clientes,'Total',''],
-                [$nuevos,        'Nuevos',        'info'],
-                [$contactados,   'Contactados',   'warning'],
-                [$con_cotizacion,'Con Cotización','success'],
-                [$sin_contactar, 'Sin Contactar', 'danger'],
-            ] as [$val,$lbl,$cls]): ?>
-            <div class="stat-card <?php echo $cls; ?>">
-                <div class="stat-card-value"><?php echo $val; ?></div>
-                <div class="stat-card-label"><?php echo $lbl; ?></div>
-            </div>
+        <!-- Filtro por estado, con su conteo (mueve el select #filterEstado) -->
+        <?php
+        $conteoEstado = array_count_values(array_map(static fn($c) => (string) $c['estado_cliente'], $clientes));
+        $chipsEstado  = ['nuevo' => 'Nuevos', 'sin_contactar' => 'Sin contactar', 'contactado' => 'Contactados',
+                         'con_cotizacion' => 'Con cotización', 'cerrado' => 'Cerrados', 'perdido' => 'Perdidos'];
+        ?>
+        <div class="chips" role="group" aria-label="Filtrar por estado" style="margin-bottom:16px;">
+            <button type="button" class="chip" data-estado-chip="todos" aria-pressed="true">Todos <span class="chip-n">· <?= $total_clientes ?></span></button>
+            <?php foreach ($chipsEstado as $k => $lbl): ?>
+            <button type="button" class="chip" data-estado-chip="<?= $k ?>" aria-pressed="false"><?= $lbl ?> <span class="chip-n">· <?= (int) ($conteoEstado[$k] ?? 0) ?></span></button>
             <?php endforeach; ?>
-        </section>
+        </div>
 
         <!-- Filtros -->
         <section class="card mb-24">
@@ -376,7 +373,7 @@ $pageTitle = 'Clientes';
                         <span class="search-bar-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
                         <input type="text" id="searchInput" class="search-bar-input" placeholder="Buscar por nombre, correo, empresa…">
                     </div>
-                    <select class="filter-select" id="filterEstado">
+                    <select class="filter-select" id="filterEstado" hidden aria-hidden="true" tabindex="-1">
                         <option value="todos">Todos los estados</option>
                         <?php foreach ($estados_cliente as $k => $v): ?>
                         <option value="<?php echo $k; ?>"><?php echo $v['label']; ?></option>

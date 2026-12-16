@@ -16,6 +16,8 @@ function toggleSidebar(force) {
     toggle.innerHTML = open
         ? '<i class="bi bi-x-lg"></i>'
         : '<i class="bi bi-list"></i>';
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -26,6 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Botón hamburguesa
     document.getElementById('sidebarToggle')
         ?.addEventListener('click', () => toggleSidebar());
+
+    // "Menú" en la barra de abajo del celular
+    document.querySelectorAll('[data-abrir-menu]').forEach((b) =>
+        b.addEventListener('click', () => toggleSidebar(true)));
 
     // Enlace de logout — confirmación sin onclick inline
     document.getElementById('sidebarLogout')

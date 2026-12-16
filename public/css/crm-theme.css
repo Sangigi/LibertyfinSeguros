@@ -1,58 +1,73 @@
 /* ════════════════════════════════════════════════
+   CRM Seguros · tema (diseño B)
+
+   Los mismos colores del login y de los demás sistemas de Libertyfin:
+   crema #f5f4f1 de fondo, tarjetas blancas, negro #111110 para lo
+   principal. Se carga después de styles.css y lo sobreescribe.
+
    1. FUENTES
+   La fuente (Google Sans, con Inter de respaldo) se carga con <link> en
+   partials/_head.php. La @import que había aquí traía una comilla de más
+   y nunca cargaba.
 ════════════════════════════════════════════════ */
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"');
- 
- 
+
+
 /* ════════════════════════════════════════════════
    2. VARIABLES — Sobreescribe las de styles.css
 ════════════════════════════════════════════════ */
 :root {
     /* Tipografía */
-    --font-body:    'Google Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Google Sans', Georgia, serif;
+    --font-body:    'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-    /* Fondos cálidos neutros (reemplaza el bg-body azulado) */
-    --bg-body:    #f2f1ee;
-    --bg-subtle:  #ebe9e5;
+    /* Fondos */
+    --bg-body:    #f5f4f1;
+    --bg-subtle:  #efeee9;
     --bg-card:    #ffffff;
+    --bg-hover:   #fbfaf8;
 
-    /* Sidebar: negro puro, igual que el panel izq del login */
+    /* Menú lateral: negro, como el panel del login */
     --sidebar-bg:     #111110;
     --sidebar-border: rgba(255, 255, 255, 0.07);
-    --sidebar-hover:  rgba(255, 255, 255, 0.05);
-    --sidebar-text:   rgba(255, 255, 255, 0.5);
-    --sidebar-active: #ffffff;
+    --sidebar-hover:  rgba(255, 255, 255, 0.07);
+    --sidebar-text:   rgba(255, 255, 255, 0.8);
+    --sidebar-active: #f5f4f1;
 
-    /* Accent: mismo tono que el login */
-    --accent:       #c0842a;
-    --accent-light: #d4a044;
-    --accent-dark:  #a87025;
-    --accent-glow:  rgba(192, 132, 42, 0.25);
+    /* Lo principal es negro (botones, elementos activos, foco) */
+    --accent:       #111110;
+    --accent-light: #2a2a28;
+    --accent-dark:  #000000;
+    --accent-glow:  rgba(17, 17, 16, 0.14);
 
-    /* Info: neutro carbón en lugar de azul */
-    --info:       #111110;
-    --info-light: rgba(17, 17, 16, 0.06);
+    /* Estados (mismos tonos que las insignias de clientes) */
+    --info:          #2f5fd0;
+    --info-light:    #e8eefb;
+    --success:       #2f8a4f;
+    --success-light: #e7f3ea;
+    --warning:       #c98a12;
+    --warning-light: #fbf1dc;
+    --danger:        #c0453b;
+    --danger-light:  #fbeceb;
 
-    /* Bordes más suaves */
-    --border:       #dddbd6;
-    --border-light: #eae8e3;
+    /* Bordes */
+    --border:       #e2e0da;
+    --border-light: #ebe9e4;
 
-    /* Textos */
+    /* Textos (todos pasan 4.5:1 sobre blanco y sobre crema) */
     --text-primary:   #111110;
-    --text-secondary: #5a5855;
-    --text-muted:     #9c9994;
+    --text-secondary: #5f5e5a;
+    --text-muted:     #6b6a65;
 
-    /* Sombras más sutiles (sin el exceso de capas) */
-    --shadow-card:       0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-    --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.09), 0 2px 8px rgba(0,0,0,0.05);
-    --shadow-lg:         0 12px 32px rgba(0,0,0,0.1);
+    /* Sombras: casi ninguna, el borde hace el trabajo */
+    --shadow-card:       0 1px 2px rgba(17, 17, 16, 0.04);
+    --shadow-card-hover: 0 1px 2px rgba(17, 17, 16, 0.04);
+    --shadow-lg:         0 12px 40px rgba(17, 17, 16, 0.08);
 
-    /* Radios más contenidos — menos bubbly */
+    /* Radios */
     --radius-sm: 8px;
     --radius-md: 10px;
     --radius-lg: 14px;
-    --radius-xl: 18px;
+    --radius-xl: 16px;
 }
 
 
@@ -62,172 +77,84 @@
 body {
     font-family: var(--font-body);
     background: var(--bg-body);
-    /* Elimina el body::before con gradientes de colores de styles.css */
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
 }
+body::before,
+body::after { display: none; }
 
-body::before {
-    display: none;
-}
-
-/* Fondo de página: textura de grano muy sutil */
-body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: -1;
-    opacity: 0.5;
-}
+h1, h2, h3, h4 { font-family: var(--font-display); }
 
 
 /* ════════════════════════════════════════════════
-   4. SIDEBAR
+   4. MENÚ LATERAL
+   (la estructura y lo propio del menú están en partials/_navbar.php)
 ════════════════════════════════════════════════ */
-
-/* El sidebar de _navbar.php usa .crm-sidebar
-   El de styles.css usa .sidebar
-   Este parche cubre AMBOS */
 .sidebar,
 .crm-sidebar {
     background: var(--sidebar-bg) !important;
-    border-right: 1px solid var(--sidebar-border) !important;
+    border-right: 0 !important;
 }
+.sidebar::before { display: none; }
 
-/* Elimina el pseudo-gradiente dorado del sidebar */
-.sidebar::before {
-    display: none;
-}
-
-/* Logo */
-.sidebar-logo-icon,
-.sidebar-logo-icon svg {
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-/* Logo cuadrado geométrico — igual al login */
-.sidebar-logo-icon {
-    width: 28px !important;
-    height: 28px !important;
-    border: 1.5px solid rgba(255,255,255,0.75) !important;
-    border-radius: 0 !important;
-    position: relative;
-    background: transparent !important;
-}
-
-.sidebar-logo-icon::after {
-    content: '';
-    position: absolute;
-    bottom: -5px;
-    right: -5px;
-    width: 11px;
-    height: 11px;
-    background: #fff;
-    pointer-events: none;
-}
-
-.sidebar-logo-text {
-    font-family: var(--font-display) !important;
-    font-size: 19px !important;
-    font-weight: 400 !important;
-    letter-spacing: 0.01em !important;
-}
-
-/* Nav items */
 .nav-item,
 .sidebar-link {
-    border-radius: 6px !important;
+    border-radius: 9px !important;
     font-family: var(--font-body) !important;
     font-size: 13.5px !important;
     font-weight: 400 !important;
     letter-spacing: 0 !important;
     color: var(--sidebar-text) !important;
     position: relative;
-    transition: color 0.25s, background 0.25s !important;
+    transition: color .15s, background .15s !important;
 }
-
 .nav-item:hover,
 .sidebar-link:hover {
     background: var(--sidebar-hover) !important;
     color: #fff !important;
 }
-
-/* Barra izquierda de item activo — igual que en el login */
 .nav-item.active,
 .sidebar-link.active {
-    background: rgba(192, 132, 42, 0.1) !important;
-    color: rgba(255,255,255,0.9) !important;
-    font-weight: 500 !important;
-}
-
-.nav-item.active::before,
-.sidebar-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0; top: 8px; bottom: 8px;
-    width: 2px;
-    background: var(--accent);
-    border-radius: 0 2px 2px 0;
-    box-shadow: none !important;
-}
-
-/* Elimina el ::before que hace la barra de hover en styles.css */
-.nav-item::before {
-    display: none;
-}
-.nav-item.active::before {
-    display: block;
-}
-
-/* Avatar usuario */
-.sidebar-user-avatar {
-    background: var(--accent) !important;
-    border-radius: 4px !important;
-    box-shadow: none !important;
+    background: var(--sidebar-active) !important;
     color: #111110 !important;
-    font-family: var(--font-body) !important;
+    font-weight: 700 !important;
 }
+.nav-item::before,
+.nav-item.active::before,
+.sidebar-link.active::before { display: none !important; }
 
-/* Section labels */
+.sidebar-user-avatar {
+    background: #f5f4f1 !important;
+    color: #111110 !important;
+    border-radius: 50% !important;
+    box-shadow: none !important;
+    font-family: var(--font-body) !important;
+    font-weight: 700 !important;
+}
 .nav-section-title,
 .sidebar-section-label {
     font-family: var(--font-body) !important;
-    font-size: 10px !important;
-    letter-spacing: 0.15em !important;
-    color: rgba(255,255,255,0.25) !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+    letter-spacing: .14em !important;
+    text-transform: uppercase !important;
+    color: rgba(255, 255, 255, .58) !important;
 }
 
 
 /* ════════════════════════════════════════════════
-   5. PAGE HEADER
+   5. ENCABEZADO DE PÁGINA
 ════════════════════════════════════════════════ */
 .page-title {
     font-family: var(--font-display) !important;
-    font-size: 28px !important;
-    font-weight: 400 !important;
+    font-size: 26px !important;
+    font-weight: 700 !important;
     letter-spacing: -0.3px !important;
-    gap: 14px !important;
-}
-
-/* Icono de page title — cuadrado limpio en lugar del gradiente dorado */
-.page-title-icon {
-    width: 44px !important;
-    height: 44px !important;
-    background: var(--bg-subtle) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: var(--radius-sm) !important;
     color: var(--text-primary) !important;
-    box-shadow: none !important;
-    transition: background 0.2s, border-color 0.2s !important;
+    gap: 12px !important;
 }
-
-.page-title-icon:hover {
-    transform: none !important;
-    background: var(--bg-card) !important;
-    border-color: var(--accent) !important;
-}
-
+/* Sin el recuadro con ícono junto al título: el menú ya dice dónde estás. */
+.page-title-icon { display: none !important; }
 .page-subtitle {
     font-family: var(--font-body) !important;
     font-size: 13px !important;
@@ -237,151 +164,128 @@ body::after {
 
 
 /* ════════════════════════════════════════════════
-   6. CARDS
+   6. TARJETAS
 ════════════════════════════════════════════════ */
 .card {
-    border: 1px solid var(--border-light) !important;
-    border-radius: var(--radius-lg) !important;
-    box-shadow: var(--shadow-card) !important;
-    transition: box-shadow 0.3s, border-color 0.3s !important;
-}
-
-.card:hover {
-    box-shadow: var(--shadow-card-hover) !important;
-    border-color: var(--border) !important;
-}
-
-.card-header {
     background: var(--bg-card) !important;
-    border-bottom: 1px solid var(--border-light) !important;
-    padding: 20px 24px !important;
+    border: 1px solid rgba(17, 17, 16, .08) !important;
+    border-radius: var(--radius-lg) !important;
+    box-shadow: none !important;
+    transition: none !important;
 }
-
+.card:hover {
+    box-shadow: none !important;
+    border-color: rgba(17, 17, 16, .08) !important;
+}
+.card-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(17, 17, 16, .07) !important;
+    padding: 18px 22px !important;
+}
 .card-title {
     font-family: var(--font-body) !important;
     font-size: 15px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
+    color: var(--text-primary) !important;
 }
-
-.card-body {
-    padding: 24px !important;
-}
+.card-body { padding: 20px 22px !important; }
 
 
 /* ════════════════════════════════════════════════
-   7. STAT CARDS
+   7. INDICADORES (stat cards)
 ════════════════════════════════════════════════ */
 .stat-card {
+    background: var(--bg-card) !important;
+    border: 1px solid rgba(17, 17, 16, .08) !important;
     border-radius: var(--radius-lg) !important;
-    border: 1px solid var(--border-light) !important;
-    box-shadow: var(--shadow-card) !important;
-    padding: 24px !important;
-    transition: transform 0.3s, box-shadow 0.3s !important;
+    box-shadow: none !important;
+    padding: 18px 20px !important;
+    transition: none !important;
 }
-
-.stat-card:hover {
-    transform: translateY(-3px) !important;
-    box-shadow: var(--shadow-card-hover) !important;
-}
-
-/* Barra superior: solo aparece en hover, sin glow */
-.stat-card::before {
-    height: 2px !important;
-    border-radius: 0 !important;
-}
-
+.stat-card:hover { transform: none !important; box-shadow: none !important; }
+.stat-card::before { display: none !important; }
 .stat-card-value {
     font-family: var(--font-display) !important;
-    font-size: 34px !important;
-    font-weight: 400 !important;
+    font-size: 30px !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
     letter-spacing: -0.5px !important;
     color: var(--text-primary) !important;
 }
-
 .stat-card-label {
-    font-size: 12px !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.04em !important;
-    text-transform: uppercase !important;
+    font-size: 12.5px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
     color: var(--text-muted) !important;
 }
-
-/* Íconos sin el recuadro azul */
 .stat-card-icon {
     background: var(--bg-subtle) !important;
     color: var(--text-secondary) !important;
     border-radius: var(--radius-sm) !important;
     box-shadow: none !important;
 }
-
-.stat-card:hover .stat-card-icon {
-    transform: none !important;
+/* El indicador que más importa va en negro (Ventas cerradas). */
+.stat-card.destacada {
+    background: #111110 !important;
+    border-color: #111110 !important;
 }
-
-.stat-card.accent .stat-card-icon {
-    background: rgba(192, 132, 42, 0.1) !important;
-    color: var(--accent) !important;
-}
-
-.stat-card.success .stat-card-icon { background: rgba(34,197,94,0.08) !important; }
-.stat-card.warning .stat-card-icon { background: rgba(245,158,11,0.08) !important; }
-.stat-card.danger  .stat-card-icon { background: rgba(239,68,68,0.08) !important; }
+.stat-card.destacada .stat-card-value { color: #fff !important; }
+.stat-card.destacada .stat-card-label,
+.stat-card.destacada .stat-card-pie   { color: rgba(255, 255, 255, .72) !important; }
 
 
 /* ════════════════════════════════════════════════
    8. BOTONES
 ════════════════════════════════════════════════ */
-
-/* El shimmer de brillo de ::before en .btn — queda, es sutil */
-
 .btn {
     font-family: var(--font-body) !important;
-    font-weight: 500 !important;
-    border-radius: var(--radius-sm) !important;
-    letter-spacing: 0.01em !important;
+    font-weight: 700 !important;
+    border-radius: 9px !important;
+    letter-spacing: 0 !important;
 }
-
-/* Primary: negro sólido con sweep — igual que en el login */
 .btn-primary {
-    background: var(--text-primary) !important;
-    color: #f2f1ee !important;
+    background: #111110 !important;
+    color: #f5f4f1 !important;
+    border-color: #111110 !important;
     box-shadow: none !important;
 }
-
 .btn-primary:hover:not(:disabled) {
     background: #2a2a28 !important;
     transform: none !important;
     box-shadow: none !important;
 }
-
-/* Outline: borde fino */
-.btn-outline {
-    border: 1.5px solid var(--border) !important;
-    border-radius: var(--radius-sm) !important;
-}
-
-.btn-outline:hover:not(:disabled) {
-    border-color: var(--text-primary) !important;
+.btn-outline,
+.btn-ghost {
+    background: #fff !important;
     color: var(--text-primary) !important;
-    background: var(--bg-subtle) !important;
+    border: 1.5px solid rgba(17, 17, 16, .16) !important;
 }
-
-/* Success: verde oscuro austero */
+.btn-outline:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
+    border-color: #111110 !important;
+    color: #111110 !important;
+    background: #fff !important;
+}
 .btn-success {
-    background: #166534 !important;
+    background: #1d5a31 !important;
+    border-color: #1d5a31 !important;
     box-shadow: none !important;
 }
 .btn-success:hover:not(:disabled) {
-    background: #14532d !important;
+    background: #174a28 !important;
     transform: none !important;
     box-shadow: none !important;
 }
-
-/* Danger */
 .btn-danger {
+    background: #fff !important;
+    color: #8a1f1a !important;
+    border: 1.5px solid #f0cfcc !important;
     box-shadow: none !important;
 }
 .btn-danger:hover:not(:disabled) {
+    background: #fbeceb !important;
+    border-color: #c0453b !important;
     transform: none !important;
     box-shadow: none !important;
 }
@@ -396,30 +300,31 @@ body::after {
 .search-bar-input,
 .filter-select {
     font-family: var(--font-body) !important;
-    background: var(--bg-card) !important;
-    border: 1.5px solid var(--border) !important;
-    border-radius: var(--radius-sm) !important;
+    background: #fff !important;
+    border: 1.5px solid rgba(17, 17, 16, .12) !important;
+    border-radius: 9px !important;
     color: var(--text-primary) !important;
-    transition: border-color 0.25s, box-shadow 0.25s !important;
+    transition: border-color .15s, box-shadow .15s !important;
 }
-
+.form-input::placeholder,
+.form-textarea::placeholder,
+.search-bar-input::placeholder { color: #77756f !important; }
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus,
 .search-bar-input:focus,
 .filter-select:focus {
-    border-color: var(--text-primary) !important;
-    box-shadow: none !important;
+    border-color: #111110 !important;
+    box-shadow: 0 0 0 3px rgba(17, 17, 16, .12) !important;
     outline: none !important;
 }
-
 .form-label {
     font-family: var(--font-body) !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.1em !important;
-    text-transform: uppercase !important;
-    color: var(--text-secondary) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: #3d3c39 !important;
 }
 
 
@@ -427,93 +332,81 @@ body::after {
    10. TABLAS
 ════════════════════════════════════════════════ */
 .data-table th {
-    background: var(--bg-card) !important;
+    background: var(--bg-hover) !important;
     font-family: var(--font-body) !important;
-    font-size: 10px !important;
-    letter-spacing: 0.12em !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    letter-spacing: .06em !important;
+    text-transform: uppercase !important;
     color: var(--text-muted) !important;
-    border-bottom: 1.5px solid var(--border) !important;
+    border-bottom: 1px solid rgba(17, 17, 16, .1) !important;
 }
-
-.data-table tbody tr:hover {
-    background: var(--bg-subtle) !important;
+.data-table td {
+    border-bottom-color: rgba(17, 17, 16, .07) !important;
 }
-
-/* Elimina el box-shadow lateral dorado en hover */
-.data-table tbody tr:hover td:first-child {
-    box-shadow: inset 2px 0 0 var(--accent) !important;
-}
-
+.data-table tbody tr:hover { background: var(--bg-hover) !important; }
+.data-table tbody tr:hover td:first-child { box-shadow: none !important; }
 .table-user-avatar {
-    background: var(--text-primary) !important;
-    border-radius: var(--radius-sm) !important;
+    background: var(--bg-subtle) !important;
+    color: #3d3c39 !important;
+    border-radius: 50% !important;
     box-shadow: none !important;
+    font-weight: 700 !important;
 }
-
-.data-table tbody tr:hover .table-user-avatar {
-    transform: none !important;
-}
+.data-table tbody tr:hover .table-user-avatar { transform: none !important; }
 
 
 /* ════════════════════════════════════════════════
-   11. BADGES
+   11. INSIGNIAS (estados)
 ════════════════════════════════════════════════ */
 .badge {
     font-family: var(--font-body) !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    border-radius: 4px !important;      /* píldora rectangular, no circular */
-    letter-spacing: 0.03em !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    letter-spacing: 0 !important;
     padding: 4px 10px !important;
+    border: 0 !important;
 }
-
-.badge-info {
-    background: rgba(17,17,16,0.07) !important;
-    color: var(--text-primary) !important;
-    border-color: rgba(17,17,16,0.15) !important;
-}
+.badge-info    { background: #e8eefb !important; color: #1f3f8a !important; }
+.badge-warning { background: #fbf1dc !important; color: #6e4c0c !important; }
+.badge-success { background: #e7f3ea !important; color: #1d5a31 !important; }
+.badge-danger  { background: #fbeceb !important; color: #8a1f1a !important; }
+.badge-neutral { background: #efeee9 !important; color: #3d3c39 !important; }
+.badge-dark    { background: #111110 !important; color: #f5f4f1 !important; }
 
 
 /* ════════════════════════════════════════════════
    12. MODALES
 ════════════════════════════════════════════════ */
 .modal-overlay {
-    backdrop-filter: blur(8px) !important;
-    background: rgba(17,17,16,0.55) !important;
+    backdrop-filter: blur(6px) !important;
+    background: rgba(17, 17, 16, .5) !important;
 }
-
 .modal {
-    border-radius: var(--radius-lg) !important;
-    border: 1px solid var(--border-light) !important;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.18) !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(17, 17, 16, .08) !important;
+    box-shadow: var(--shadow-lg) !important;
 }
-
 .modal-header {
-    background: var(--bg-card) !important;
-    border-bottom: 1px solid var(--border-light) !important;
-    padding: 24px 28px !important;
+    background: #fff !important;
+    border-bottom: 1px solid rgba(17, 17, 16, .07) !important;
+    padding: 20px 24px !important;
 }
-
 .modal-title {
     font-family: var(--font-display) !important;
-    font-size: 20px !important;
-    font-weight: 400 !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
     color: var(--text-primary) !important;
 }
-
 .modal-close {
     border-radius: var(--radius-sm) !important;
-    transition: background 0.2s, transform 0.2s !important;
+    transition: background .15s !important;
 }
-
-.modal-close:hover {
-    transform: none !important;
-    rotate: 90deg;
-}
-
+.modal-close:hover { transform: none !important; }
 .modal-footer {
-    background: var(--bg-subtle) !important;
-    border-top: 1px solid var(--border-light) !important;
+    background: var(--bg-hover) !important;
+    border-top: 1px solid rgba(17, 17, 16, .07) !important;
 }
 
 
@@ -522,8 +415,8 @@ body::after {
 ════════════════════════════════════════════════ */
 .toast {
     border-radius: var(--radius-md) !important;
-    border: 1px solid var(--border-light) !important;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+    border: 1px solid rgba(17, 17, 16, .08) !important;
+    box-shadow: var(--shadow-lg) !important;
     font-family: var(--font-body) !important;
 }
 
@@ -533,22 +426,20 @@ body::after {
 ════════════════════════════════════════════════ */
 .page-btn {
     border-radius: var(--radius-sm) !important;
-    border: 1.5px solid var(--border) !important;
+    border: 1px solid rgba(17, 17, 16, .12) !important;
     font-family: var(--font-body) !important;
     font-size: 13px !important;
-    transition: border-color 0.2s, color 0.2s !important;
+    transition: border-color .15s, color .15s !important;
 }
-
 .page-btn:hover {
     transform: none !important;
-    border-color: var(--text-primary) !important;
-    color: var(--text-primary) !important;
+    border-color: #111110 !important;
+    color: #111110 !important;
 }
-
 .page-btn.active {
-    background: var(--text-primary) !important;
-    color: #f2f1ee !important;
-    border-color: var(--text-primary) !important;
+    background: #111110 !important;
+    color: #f5f4f1 !important;
+    border-color: #111110 !important;
     box-shadow: none !important;
 }
 
@@ -558,15 +449,12 @@ body::after {
 ════════════════════════════════════════════════ */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 3px;
-}
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
 
 /* ════════════════════════════════════════════════
-   16. FOCUS ACCESIBLE
+   16. FOCO ACCESIBLE
 ════════════════════════════════════════════════ */
 :focus-visible {
     outline: 2px solid var(--text-primary) !important;
@@ -583,3 +471,40 @@ body::after {
 .crm-sidebar { view-transition-name: crm-sidebar; }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: .12s; }
+
+
+/* ════════════════════════════════════════════════
+   18. FILTROS EN PÍLDORA (estados con su conteo)
+════════════════════════════════════════════════ */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 34px; padding: 0 13px; border-radius: 999px;
+    background: #fff; border: 1px solid rgba(17, 17, 16, .12);
+    font: inherit; font-size: 12.5px; color: var(--text-primary);
+    text-decoration: none; cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+.chip:hover { border-color: #111110; }
+.chip.active,
+.chip[aria-pressed="true"] { background: #111110; border-color: #111110; color: #f5f4f1; font-weight: 700; }
+.chip .chip-n { opacity: .72; }
+
+
+/* ════════════════════════════════════════════════
+   19. AJUSTES DE TABLA Y CELULAR
+════════════════════════════════════════════════ */
+.data-table td { padding-top: 12px !important; padding-bottom: 12px !important; }
+
+@media (max-width: 768px) {
+    /* styles.css hacía de los indicadores una tira con scroll de lado
+       (min-width: 220px); aquí son una cuadrícula de dos columnas. */
+    .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        overflow: visible !important;
+        gap: 10px !important;
+    }
+    .stat-card { min-width: 0 !important; padding: 14px 15px !important; }
+    .stat-card-value { font-size: 26px !important; }
+}
