@@ -85,6 +85,10 @@ body::after { display: none; }
 
 h1, h2, h3, h4 { font-family: var(--font-display); }
 
+/* Texto seleccionado: gris cálido con letra negra. styles.css usaba
+   --accent, que ahora es negro, y la selección quedaba negro sobre negro. */
+::selection { background: #d9d4c3; color: #111110; }
+
 
 /* ════════════════════════════════════════════════
    4. MENÚ LATERAL
