@@ -237,7 +237,10 @@ final class MailQueue
         $mail->SMTPAuth   = true;
         $mail->Username   = $user;
         $mail->Password   = $pass;
-        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+        // Igual que MailService: 587 → STARTTLS; cualquier otro (465) → SSL directo.
+        $mail->SMTPSecure = $port === 587
+            ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS
+            : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
         $mail->Port       = $port;
         $mail->CharSet    = 'UTF-8';
         $mail->isHTML(true);

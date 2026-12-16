@@ -462,7 +462,7 @@ $pageTitle = 'Clientes';
                                         <div class="table-user-avatar"><?= e($iniciales) ?></div>
                                         <div class="table-user-info">
                                             <div class="table-user-name"><?php echo htmlspecialchars($nombreCompleto); ?></div>
-                                            <div class="table-user-email"><?php echo htmlspecialchars($cliente['correo']); ?></div>
+                                            <div class="table-user-email"><?php echo htmlspecialchars((string) ($cliente['correo'] ?? '')); ?></div>
                                         </div>
                                     </div>
                                 </td>

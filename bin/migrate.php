@@ -66,5 +66,10 @@ try {
     }
 } catch (\Throwable $e) {
     fwrite(STDERR, 'ERROR: ' . $e->getMessage() . PHP_EOL);
+    // En la terminal sí se muestra el motivo real (usuario sin permisos, base
+    // que no existe…). MySQL no incluye la contraseña en estos mensajes.
+    if ($e->getPrevious() !== null) {
+        fwrite(STDERR, 'Motivo: ' . $e->getPrevious()->getMessage() . PHP_EOL);
+    }
     exit(1);
 }
