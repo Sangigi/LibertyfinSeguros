@@ -106,12 +106,19 @@ class LoginService
         }
 
         if (count($utilizables) > 1) {
+            // 'cuentas': las filas que abrió la contraseña (sin el hash), para
+            // que quien llama pueda ofrecer a cuál entrar. El propietario y su
+            // propia agencia con el mismo correo y contraseña caen aquí.
             return [
                 'estado'   => 'elegir_empresa',
                 'empresas' => array_map(static fn(array $c): array => [
                     'id'     => (int) $c['empresa_id'],
                     'nombre' => (string) ($c['empresa_nombre'] ?? 'Empresa'),
                 ], $utilizables),
+                'cuentas'  => array_map(static function (array $c): array {
+                    unset($c['contrasena']);
+                    return $c;
+                }, $utilizables),
             ];
         }
 

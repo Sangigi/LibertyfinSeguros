@@ -115,15 +115,28 @@ final class LandingApiController
 
         $r = (new LoginService(new AgentModel()))->intentar($correo, (string) ($d['password'] ?? ''));
 
-        if ($r['estado'] === 'elegir_empresa') {
-            self::responder(409, [
-                'success' => false,
-                'codigo'  => 'varias',
-                'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/') . '.',
-            ]);
-        }
-
         $agente = $r['estado'] === 'ok' ? CuentaLanding::agente((int) $r['agente']['id']) : null;
+
+        // La contraseña abrió varias cuentas. Desde la landing solo cuentan
+        // las de agencia (el propietario no entra por aquí): si queda una, es
+        // esa; si quedan varias agencias, que entre directo al CRM y elija.
+        if ($r['estado'] === 'elegir_empresa') {
+            $deAgencia = [];
+            foreach ($r['cuentas'] as $c) {
+                $a = CuentaLanding::agente((int) $c['id']);
+                if ($a !== null && CuentaLanding::puedeEntrar($a)) {
+                    $deAgencia[] = $a;
+                }
+            }
+            if (count($deAgencia) > 1) {
+                self::responder(409, [
+                    'success' => false,
+                    'codigo'  => 'varias',
+                    'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/') . '.',
+                ]);
+            }
+            $agente = $deAgencia[0] ?? null;
+        }
 
         if ($agente === null || !CuentaLanding::puedeEntrar($agente)) {
             RateLimiter::hit('landing:' . $correo, $ip, self::VENTANA);

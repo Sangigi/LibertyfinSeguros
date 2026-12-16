@@ -1,0 +1,162 @@
+/* ═══════════════════════════════════════════════════════════════
+   CRM Seguros · pantallas de acceso (login, elegir cuenta, recuperar,
+   restablecer y activación de cuenta).
+
+   Como el login del POS y de los demás sistemas de Libertyfin: la marca
+   arriba, una tarjeta al centro y "Volver al inicio". Con los colores del
+   CRM: crema #f5f4f1, negro #111110 y blanco.
+   La fuente se carga con <link> en la página (ver _acceso_arriba.php).
+   ═══════════════════════════════════════════════════════════════ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body.acc {
+  margin: 0;
+  background: #f5f4f1;
+  color: #111110;
+  font-family: 'Google Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.acc-main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acc-col {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Marca: LIBERTYFIN SEGUROS, casi del mismo tamaño ── */
+.acc-marca {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 26px;
+  line-height: 1;
+  text-decoration: none;
+}
+.acc-marca-a { font-size: 24px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: #5f5e5a; }
+.acc-marca-b { font-size: 26px; font-weight: 700; letter-spacing: .14em; color: #111110; }
+
+/* ── Tarjeta ── */
+.acc-tarjeta {
+  width: 100%;
+  background: #fff;
+  border: 1px solid rgba(17, 17, 16, .1);
+  border-radius: 16px;
+  padding: 36px 36px 40px;
+  box-shadow: 0 1px 2px rgba(17, 17, 16, .04), 0 12px 40px rgba(17, 17, 16, .08);
+}
+.acc-tarjeta h1 { margin: 0 0 2px; font-size: 18px; font-weight: 700; letter-spacing: -.2px; line-height: 1.3; }
+.acc-sub { margin: 0 0 24px; font-size: 12.5px; line-height: 1.45; color: #6b6a65; }
+.acc-texto { margin: 0 0 20px; font-size: 13.5px; line-height: 1.55; color: #3d3c39; }
+.acc-nota { margin: -6px 0 18px; font-size: 12px; line-height: 1.5; color: #6b6a65; }
+
+/* ── Campos ── */
+.acc-form { display: flex; flex-direction: column; }
+.acc-form > label:not(.acc-recordar) { font-size: 12px; font-weight: 500; margin-bottom: 7px; color: #3d3c39; }
+
+.acc-campo { position: relative; margin-bottom: 16px; }
+.acc-campo > svg {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; color: #6f6e69; pointer-events: none;
+}
+.acc-campo input {
+  width: 100%; height: 44px; padding: 0 14px 0 42px;
+  background: #f5f4f1; border: 1.5px solid rgba(17, 17, 16, .12); border-radius: 9px;
+  color: #111110; font: inherit; font-size: 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.acc-campo input::placeholder { color: #77756f; }
+.acc-campo input:focus { outline: none; border-color: #111110; box-shadow: 0 0 0 3px rgba(17, 17, 16, .12); background: #fff; }
+.acc-campo input:disabled { opacity: .6; cursor: not-allowed; }
+.acc-campo:has(> .acc-ojo) input { padding-right: 46px; }
+
+.acc-ojo {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; border-radius: 7px; padding: 0; cursor: pointer; color: #6f6e69;
+}
+.acc-ojo svg { width: 18px; height: 18px; }
+.acc-ojo:hover { background: rgba(17, 17, 16, .06); color: #111110; }
+.acc-ojo:focus-visible { outline: 2px solid #111110; outline-offset: 1px; }
+.acc-ojo.on { color: #111110; }
+
+.acc-olvide {
+  align-self: flex-end; margin: -6px 0 14px; font-size: 12px;
+  color: #5f5e5a; text-decoration: underline; text-underline-offset: 2px;
+}
+.acc-olvide:hover { color: #111110; }
+
+.acc-recordar {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 24px;
+  font-size: 12.5px; color: #3d3c39; cursor: pointer;
+}
+.acc-recordar input { width: 16px; height: 16px; margin: 0; flex: 0 0 16px; accent-color: #111110; cursor: pointer; }
+
+/* ── Botón ── */
+.acc-boton {
+  width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 9px; background: #111110; color: #f5f4f1;
+  font: inherit; font-size: 14.5px; font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: background .15s, transform .08s;
+}
+.acc-boton:hover { background: #2a2a28; }
+.acc-boton:active { transform: translateY(1px); }
+.acc-boton:focus-visible { outline: 2px solid #111110; outline-offset: 3px; }
+.acc-boton:disabled { opacity: .55; cursor: not-allowed; }
+.acc-boton .fl { width: 17px; height: 17px; flex-shrink: 0; }
+.acc-boton .giro {
+  display: none; width: 16px; height: 16px; flex-shrink: 0;
+  border: 2px solid rgba(245, 244, 241, .35); border-top-color: #f5f4f1; border-radius: 50%;
+  animation: acc-giro .7s linear infinite;
+}
+.acc-boton.cargando { cursor: progress; }
+.acc-boton.cargando .fl { display: none; }
+.acc-boton.cargando .giro { display: block; }
+@keyframes acc-giro { to { transform: rotate(360deg); } }
+
+/* ── Avisos dentro de la tarjeta ── */
+.acc-msg { margin: 0 0 18px; padding: 11px 13px; border-radius: 9px; font-size: 12.5px; line-height: 1.5; }
+.acc-msg[hidden] { display: none; }
+.acc-msg.err { background: #fbeceb; color: #8a1f1a; }
+.acc-msg.amb { background: #fbf1dc; color: #6e4c0c; }
+.acc-msg.ok  { background: #e7f3ea; color: #1d5a31; }
+
+/* ── Elegir a qué cuenta entrar ── */
+.acc-opciones { display: flex; flex-direction: column; gap: 10px; }
+.acc-opcion {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 48px; padding: 13px 16px;
+  background: #f5f4f1; border: 1.5px solid rgba(17, 17, 16, .12); border-radius: 9px;
+  font: inherit; font-size: 14px; font-weight: 500; color: #111110; text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.acc-opcion svg { width: 17px; height: 17px; flex-shrink: 0; }
+.acc-opcion:hover, .acc-opcion:focus-visible { border-color: #111110; background: #fff; outline: none; }
+.acc-enlace { display: inline-block; margin-top: 18px; font-size: 12.5px; color: #5f5e5a; text-decoration: underline; text-underline-offset: 2px; }
+.acc-enlace:hover { color: #111110; }
+
+/* ── Debajo de la tarjeta ── */
+.acc-volver { margin-top: 22px; font-size: 13px; font-weight: 500; color: #5f5e5a; text-decoration: none; }
+.acc-volver:hover, .acc-volver:focus-visible { color: #111110; text-decoration: underline; text-underline-offset: 2px; }
+.acc-pie { margin: 20px 0 0; font-size: 11.5px; line-height: 1.6; color: #6b6a65; text-align: center; }
+.acc-pie a { color: inherit; }
+
+@media (max-width: 420px) {
+  .acc-main { padding: 28px 14px; }
+  .acc-tarjeta { padding: 26px 20px 28px; }
+  .acc-marca-a { font-size: 19px; }
+  .acc-marca-b { font-size: 21px; }
+}

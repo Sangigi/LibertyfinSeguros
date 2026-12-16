@@ -425,6 +425,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                     || ($_agenteRol === 'coordinador' && $rolObjetivo === 'asesor');
         if (!$puedeEditar) { echo json_encode(['ok'=>false,'msg'=>'Sin permiso.']); exit; }
         $db->prepare('UPDATE agentes SET contrasena=? WHERE id=? AND empresa_id=?')->execute([password_hash($pw, PASSWORD_BCRYPT), $tid, $empresaId]);
+        // Contraseña nueva: los dispositivos que tenía recordados dejan de entrar solos.
+        try { \App\Services\SesionRecordada::revocarDe($tid); } catch (\Throwable $e) { error_log('[admin] revocar recordadas: ' . $e->getMessage()); }
         echo json_encode(['ok'=>true]);
 
     } elseif ($a === 'get_historial_coordinador') {

@@ -50,9 +50,15 @@ class LoginController
             self::respond($esAjax, 403, '/login?error=1', 'Token CSRF inválido');
         }
 
+        // ── 1b. Segundo paso: eligió a qué cuenta entrar ──────────────────────
+        if (isset($_POST['cuenta'])) {
+            self::entrarEnCuentaElegida($esAjax, (int) $_POST['cuenta']);
+        }
+
         // ── 2. Inputs ─────────────────────────────────────────────────────────
         $correo     = trim((string)(filter_input(INPUT_POST, 'correo',     FILTER_SANITIZE_EMAIL) ?? ''));
         $contrasena = filter_input(INPUT_POST, 'contrasena') ?? '';
+        $recordar   = !empty($_POST['recordar']);
 
         if (!$correo || !$contrasena) {
             self::respond($esAjax, 400, '/login?error=1', 'Campos requeridos');
@@ -78,8 +84,9 @@ class LoginController
 
         // ── 4. Autenticación ──────────────────────────────────────────────────
         try {
-            $service = new LoginService(new AgentModel());
-            $agente  = $service->login($correo, $contrasena);
+            $service   = new LoginService(new AgentModel());
+            $resultado = $service->intentar($correo, $contrasena);
+            $agente    = $resultado['estado'] === 'ok' ? $resultado['agente'] : null;
         } catch (\Throwable $e) {
     SecurityLogger::log('login_exception', [
         'msg'   => $e->getMessage(),
@@ -93,18 +100,32 @@ class LoginController
         if ($agente) {
             // Login correcto → limpiar contador y abrir sesión
             RateLimiter::clear($correo, $ip);
-            SessionManager::login($agente);
+            self::abrirSesion($esAjax, $agente, $recordar);
+        }
 
-            // Si venía de la landing (SSO a medias), se continúa allá; si no,
-            // a su pantalla de inicio. Ninguno de los dos sale de la petición.
-            $destino = SsoController::destinoPendiente() ?? self::safeRedirect($agente['rol'] ?? 'asesor');
+        // ── 4b. La contraseña abre varias cuentas: que elija ──────────────────
+        // Pasa cuando el mismo correo y contraseña son del propietario y de su
+        // propia agencia, o de alguien que trabaja en dos agencias. Antes esto
+        // se contestaba como "contraseña incorrecta" y sumaba al bloqueo.
+        if ($resultado['estado'] === 'elegir_empresa') {
+            RateLimiter::clear($correo, $ip);
+            $_SESSION[self::ELEGIR] = [
+                'correo'   => $correo,
+                'recordar' => $recordar,
+                'hasta'    => time() + self::ELEGIR_SEGUNDOS,
+                'opciones' => array_map(static fn(array $c): array => [
+                    'id'     => (int) $c['id'],
+                    'nombre' => self::etiquetaCuenta($c),
+                ], $resultado['cuentas']),
+            ];
+            SecurityLogger::log('login_elegir_cuenta', ['correo' => $correo, 'cuentas' => count($resultado['cuentas'])]);
 
             if ($esAjax) {
                 header('Content-Type: application/json');
-                echo json_encode(['redirect' => $destino]);
+                echo json_encode(['elegir' => true, 'redirect' => '/login?elegir=1']);
                 exit;
             }
-            header('Location: ' . $destino);
+            header('Location: /login?elegir=1');
             exit;
         }
 
@@ -112,6 +133,109 @@ class LoginController
         RateLimiter::hit($correo, $ip);
         RateLimiter::hit('*ip*', $ip, 900);
         self::respond($esAjax, 401, '/login?error=1', 'Correo o contraseña incorrectos');
+    }
+
+    // ── Varias cuentas con el mismo correo ────────────────────────────────────
+
+    /** Clave de sesión con la elección pendiente (contraseña ya verificada). */
+    private const ELEGIR = 'login_elegir';
+
+    /** Cuánto dura la elección antes de pedir otra vez la contraseña. */
+    private const ELEGIR_SEGUNDOS = 300;
+
+    /**
+     * Opciones para la pantalla "¿a dónde quieres entrar?", o [] si no hay
+     * elección pendiente o ya caducó.
+     *
+     * @return list<array{id:int, nombre:string}>
+     */
+    public static function opcionesPendientes(): array
+    {
+        $p = $_SESSION[self::ELEGIR] ?? null;
+        if (!is_array($p) || (int) ($p['hasta'] ?? 0) < time()) {
+            unset($_SESSION[self::ELEGIR]);
+            return [];
+        }
+        return $p['opciones'] ?? [];
+    }
+
+    /**
+     * Abre la cuenta elegida. Solo vale una de las que abrió la contraseña en
+     * esta misma sesión hace menos de ELEGIR_SEGUNDOS, y se vuelve a comprobar
+     * que la cuenta y su agencia sigan activas.
+     */
+    private static function entrarEnCuentaElegida(bool $esAjax, int $agenteId): never
+    {
+        $p = $_SESSION[self::ELEGIR] ?? null;
+        unset($_SESSION[self::ELEGIR]);
+
+        $permitida = is_array($p)
+            && (int) ($p['hasta'] ?? 0) >= time()
+            && in_array($agenteId, array_column($p['opciones'] ?? [], 'id'), true);
+
+        $agente = null;
+        if ($permitida) {
+            $model = new AgentModel();
+            foreach ($model->cuentasPorCorreo((string) $p['correo']) as $c) {
+                if ((int) $c['id'] === $agenteId
+                    && (int) $c['activo'] === 1
+                    && ($c['empresa_id'] === null || (int) $c['empresa_activa'] === 1)) {
+                    unset($c['contrasena']);
+                    $agente = $c;
+                    $model->registrarAcceso($agenteId);
+                    break;
+                }
+            }
+        }
+
+        if ($agente === null) {
+            SecurityLogger::log('login_elegir_rechazado', ['agente_id' => $agenteId]);
+            self::respond($esAjax, 401, '/login?error=1', 'Vuelve a escribir tu correo y contraseña.');
+        }
+
+        self::abrirSesion($esAjax, $agente, !empty($p['recordar']));
+    }
+
+    /** "Toda la plataforma (propietario)" o "Agencia X · Superadmin". */
+    private static function etiquetaCuenta(array $c): string
+    {
+        $rol = (string) ($c['rol'] ?? '');
+        if ($c['empresa_id'] === null || $rol === \App\Security\Roles::PROPIETARIO) {
+            return 'Toda la plataforma (propietario)';
+        }
+        return (string) ($c['empresa_nombre'] ?? 'Agencia') . ' · ' . \App\Security\Roles::etiqueta($rol);
+    }
+
+    /**
+     * Abre la sesión y manda a su destino (JSON o redirección). Con
+     * "Recordar sesión" este navegador queda recordado 30 días; sin ella se
+     * olvida cualquier cuenta que tuviera recordada.
+     */
+    private static function abrirSesion(bool $esAjax, array $agente, bool $recordar = false): never
+    {
+        SessionManager::login($agente);
+
+        try {
+            if ($recordar) {
+                \App\Services\SesionRecordada::emitir((int) $agente['id']);
+            } else {
+                \App\Services\SesionRecordada::olvidarEste();
+            }
+        } catch (\Throwable $e) {
+            error_log('[LoginController] Recordar sesión: ' . $e->getMessage());
+        }
+
+        // Si venía de la landing (SSO a medias), se continúa allá; si no,
+        // a su pantalla de inicio. Ninguno de los dos sale de la petición.
+        $destino = SsoController::destinoPendiente() ?? self::safeRedirect($agente['rol'] ?? 'asesor');
+
+        if ($esAjax) {
+            header('Content-Type: application/json');
+            echo json_encode(['redirect' => $destino]);
+            exit;
+        }
+        header('Location: ' . $destino);
+        exit;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

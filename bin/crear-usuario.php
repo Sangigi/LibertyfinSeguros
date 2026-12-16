@@ -100,6 +100,12 @@ try {
         fwrite(STDERR, "Ya existe una cuenta con ese correo en ese ámbito.\n");
         exit(1);
     }
+    $st = $db->prepare('SELECT COUNT(*) FROM agentes WHERE correo = ?');
+    $st->execute([$correo]);
+    if ((int) $st->fetchColumn() > 0) {
+        echo 'Aviso: ese correo ya tiene otra cuenta. Con la misma contraseña, al entrar',
+             ' se te preguntará a cuál; con otra contraseña, cada una abre la suya.', PHP_EOL;
+    }
 
     $password = $preguntarOculto('Contraseña (mín. 10 caracteres)');
     if (($error = InvitacionModel::validarPassword($password)) !== null) {

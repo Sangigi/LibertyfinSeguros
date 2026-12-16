@@ -55,6 +55,11 @@ $router->add('POST', '/logout',     LogoutController::class);
 // página no hace nada.
 $router->add('GET',  '/registro',   fn() => require view('public/registro.php'));
 $router->add('POST', '/registro',   fn() => require view('public/registro.php'));
+// "¿Olvidaste tu contraseña?": pedir el enlace y crear la contraseña nueva.
+$router->add('GET',  '/recuperar',   fn() => require view('public/recuperar.php'));
+$router->add('POST', '/recuperar',   fn() => require view('public/recuperar.php'));
+$router->add('GET',  '/restablecer', fn() => require view('public/restablecer.php'));
+$router->add('POST', '/restablecer', fn() => require view('public/restablecer.php'));
 
 // ── Entrada desde la landing de Libertyfin ────────────────────────────────────
 // /sso     la landing pide "¿quién está aquí?": vuelve con un código de un solo uso.
@@ -125,14 +130,17 @@ $router->add('POST', '/api/notificaciones', fn() => require view('api/notificaci
 // ── CSRF ──────────────────────────────────────────────────────────────────────
 // Todo POST lleva token, salvo lo que llega sin sesión y trae su propia
 // prueba: el webhook de Meta y la API de la landing (firma HMAC o token de
-// cuenta), /entrar (código de un solo uso), y las dos entradas que validan el
-// token con un mensaje adaptado (login, activación de cuenta).
+// cuenta), /entrar (código de un solo uso), y las entradas que validan el
+// token con un mensaje adaptado (login, activación de cuenta, recuperar y
+// restablecer la contraseña).
 $uri  = (string) preg_replace('#/+#', '/', '/' . ltrim((string) ($_SERVER['REQUEST_URI'] ?? '/'), '/'));
 $ruta = rtrim((string) parse_url($uri, PHP_URL_PATH), '/') ?: '/';
 
 const RUTAS_POST_SIN_CSRF = [
     '/login',
     '/registro',
+    '/recuperar',
+    '/restablecer',
     '/meta/webhook',
     '/api/landing',
     '/entrar',
@@ -150,6 +158,8 @@ const RUTAS_POST_SIN_PLAN = [
     '/login',
     '/logout',
     '/registro',
+    '/recuperar',
+    '/restablecer',
     '/meta/webhook',
     '/api/landing',
     '/entrar',

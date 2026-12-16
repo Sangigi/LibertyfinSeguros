@@ -5,7 +5,7 @@ namespace App\Services;
 
 /**
  * Correos del ciclo de la suscripción: bienvenida con la prueba, recibo de
- * pago y avisos de vencimiento.
+ * pago y avisos de vencimiento. También el de "¿Olvidaste tu contraseña?".
  *
  * La bienvenida sale en el momento (como InvitacionCorreo): la landing está
  * esperando para decirle a la persona si el correo salió. Los demás van por
@@ -74,6 +74,35 @@ final class BienvenidaCorreo
         };
         $cuerpo = self::marco(self::saludo($nombre) . '<p>' . $texto . '</p>' . self::boton($pagar, 'Ir a mi cuenta'));
         MailQueue::push($correo, $nombre, $asunto . ' · ' . Suscripcion::nombrePlan(), $cuerpo, null, 3, $empresaId);
+    }
+
+    /**
+     * "¿Olvidaste tu contraseña?": el enlace para crear una nueva. Sale en el
+     * momento, como la bienvenida. Nunca se escribe el enlace en el log.
+     */
+    public static function recuperar(string $correo, string $nombre, string $enlace, int $minutos): bool
+    {
+        try {
+            $mail = MailService::buildMailer();
+            $mail->addAddress($correo, $nombre);
+            $mail->Subject = 'Crea una contraseña nueva · ' . Suscripcion::nombrePlan();
+            $mail->Body    = self::marco(
+                self::saludo($nombre)
+                . '<p>Pediste crear una contraseña nueva para entrar a ' . self::h(Suscripcion::nombrePlan()) . '.</p>'
+                . self::boton($enlace, 'Crear contraseña nueva')
+                . '<p style="font-size:13px;color:#475569">El enlace sirve una sola vez y vence en ' . $minutos
+                . ' minutos. Si no lo pediste tú, ignora este correo: tu contraseña no cambia.</p>'
+                . '<p style="font-size:12px;color:#94a3b8;word-break:break-all">' . self::h($enlace) . '</p>'
+            );
+            $mail->AltBody = "Pediste crear una contraseña nueva para entrar a " . Suscripcion::nombrePlan()
+                . ".\n\nCréala aquí (sirve una vez y vence en {$minutos} minutos):\n{$enlace}\n\n"
+                . "Si no lo pediste tú, ignora este correo: tu contraseña no cambia.\n";
+            $mail->send();
+            return true;
+        } catch (\Throwable $e) {
+            error_log('[BienvenidaCorreo] No se pudo enviar la recuperación a ' . $correo . ': ' . $e->getMessage());
+            return false;
+        }
     }
 
     // ── Piezas ────────────────────────────────────────────────────────────────

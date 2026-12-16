@@ -201,6 +201,71 @@ class SessionManager
         return isset($_SESSION['agente_id'], $_SESSION['agente']);
     }
 
+    // ── "Recordar sesión en este dispositivo" ────────────────────────────────
+
+    /**
+     * Si no hay sesión y este navegador quedó recordado, la vuelve a abrir.
+     * Una vez por petición. Sin la tabla (migración 012 sin correr) o con la
+     * cookie vencida, simplemente no hace nada.
+     */
+    public static function restaurarRecordada(): bool
+    {
+        static $intentada = false;
+
+        if (self::isAuthenticated()) {
+            return true;
+        }
+        if ($intentada || empty($_COOKIE[\App\Services\SesionRecordada::COOKIE])) {
+            return false;
+        }
+        $intentada = true;
+
+        try {
+            $agente = \App\Services\SesionRecordada::canjear();
+        } catch (\Throwable $e) {
+            error_log('[SessionManager] Recordar sesión: ' . $e->getMessage());
+            return false;
+        }
+        if ($agente === null) {
+            return false;
+        }
+
+        self::login($agente);
+        SecurityLogger::log('login_recordado', ['agente_id' => (int) $agente['id']]);
+        return true;
+    }
+
+    /**
+     * Antes de pedir el login: sin sesión, o con la sesión vencida por
+     * inactividad, se intenta con el dispositivo recordado. Si es la misma
+     * cuenta se conserva el token CSRF, para que las pantallas abiertas
+     * sigan funcionando.
+     */
+    private static function renovarConRecordada(): void
+    {
+        if (empty($_COOKIE[\App\Services\SesionRecordada::COOKIE])) {
+            return;
+        }
+
+        $vencida = self::isAuthenticated() && (
+            (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY']) > self::TIMEOUT)
+            || self::sesionSinEmpresa()
+        );
+        if (self::isAuthenticated() && !$vencida) {
+            return;
+        }
+
+        $previo = self::isAuthenticated() ? self::getAgentId() : 0;
+        $csrf   = $_SESSION['csrf_token'] ?? null;
+
+        if ($vencida) {
+            self::destroy(false);
+        }
+        if (self::restaurarRecordada() && $previo !== 0 && $previo === self::getAgentId() && is_string($csrf)) {
+            $_SESSION['csrf_token'] = $csrf;
+        }
+    }
+
     /**
      * ¿Hay una sesión abierta que requireAuth() aceptaría? Lo mismo, pero sin
      * redirigir ni cerrar nada: lo usa /sso para decidir si pide el login.
@@ -208,6 +273,7 @@ class SessionManager
     public static function sesionVigente(): bool
     {
         self::start();
+        self::renovarConRecordada();
 
         return self::isAuthenticated()
             && !(isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY']) > self::TIMEOUT)
@@ -219,6 +285,7 @@ class SessionManager
     public static function requireAuth(string $loginPath = '/login'): void
     {
         self::start();
+        self::renovarConRecordada();
 
         if (!self::isAuthenticated()) {
             header('Location: ' . $loginPath);
@@ -343,6 +410,7 @@ class SessionManager
     public static function requireAuthApi(): void
     {
         self::start();
+        self::renovarConRecordada();
 
         $expired = (isset($_SESSION['LAST_ACTIVITY']) &&
                    (time() - $_SESSION['LAST_ACTIVITY']) > self::TIMEOUT) ||
@@ -452,7 +520,11 @@ class SessionManager
         Tenant::desdeSesion();
     }
 
-    public static function destroy(): void
+    /**
+     * Cierra la sesión. $olvidarDispositivo = false solo cuando se va a
+     * reabrir enseguida con "Recordar sesión" (sesión vencida por inactividad).
+     */
+    public static function destroy(bool $olvidarDispositivo = true): void
     {
         if (self::isAuthenticated()) {
             SecurityLogger::log('logout', ['agente_id' => self::getAgentId()]);
@@ -462,6 +534,14 @@ class SessionManager
         session_unset();
         session_destroy();
         \App\Support\Landing::avisoSesion(false);
+
+        if ($olvidarDispositivo) {
+            try {
+                \App\Services\SesionRecordada::olvidarEste();
+            } catch (\Throwable $e) {
+                error_log('[SessionManager] Olvidar dispositivo: ' . $e->getMessage());
+            }
+        }
 
         if (ini_get('session.use_cookies')) {
             $p = session_get_cookie_params();
@@ -613,6 +693,7 @@ class SessionManager
     public static function ping(): void
     {
         self::start();
+        self::renovarConRecordada();
         header('Content-Type: application/json');
 
         $expired = isset($_SESSION['LAST_ACTIVITY']) &&
