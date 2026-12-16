@@ -443,7 +443,7 @@ $pageTitle = $modoEdicion
                         </div>
                         <div style="flex:1;">
                             <div style="font-weight:700;font-size:15px;"><?php echo htmlspecialchars($clienteSel['nombre'].' '.$clienteSel['apellido_paterno']); ?></div>
-                            <div style="font-size:12px;opacity:.85;"><?php echo htmlspecialchars($clienteSel['correo']); ?></div>
+                            <div style="font-size:12px;opacity:.85;"><?php echo htmlspecialchars((string) ($clienteSel['correo'] ?? '')); ?></div>
                         </div>
                         <input type="hidden" id="clienteIdHidden" value="<?php echo $clienteSel['id']; ?>">
                     </div>
@@ -498,7 +498,7 @@ $pageTitle = $modoEdicion
                     <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--info-light);border:1px solid var(--accent-color);border-radius:var(--border-radius);margin-bottom:16px;">
                         <span style="font-size:26px;"><?php echo icono($ramoLabel['icono']); ?></span>
                         <div style="flex:1;">
-                            <div style="font-weight:700;color:var(--accent-color);font-size:14px;"><?php echo htmlspecialchars($ramoLabel['nombre']); ?></div>
+                            <div style="font-weight:700;color:var(--accent-color);font-size:14px;"><?php echo htmlspecialchars((string) ($ramoLabel['nombre'] ?? '')); ?></div>
                             <?php if ($modoEdicion): ?>
                             <div style="font-size:11px;color:var(--text-secondary);">Ramo de la cotización. No cambia al editar.</div>
                             <?php else: ?>

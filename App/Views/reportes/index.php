@@ -114,7 +114,7 @@ $pageTitle = 'Reportes';
              style="background:<?php echo $ramoActualInfo['color']; ?>15;border:1.5px solid <?php echo $ramoActualInfo['color']; ?>40;">
             <span style="font-size:20px;"><?php echo icono($ramoActualInfo['icon']); ?></span>
             <span style="color:<?php echo $ramoActualInfo['color']; ?>;">
-                Mostrando estadísticas de <strong><?php echo htmlspecialchars($ramoActualInfo['label']); ?></strong>
+                Mostrando estadísticas de <strong><?php echo htmlspecialchars((string) ($ramoActualInfo['label'] ?? '')); ?></strong>
             </span>
         </div>
         <?php endif; ?>
@@ -186,7 +186,7 @@ $pageTitle = 'Reportes';
                     <div class="rank-item">
                         <div class="rank-pos <?php echo $posClases[$i]??'other'; ?>"><?php echo $i+1; ?></div>
                         <div class="rank-info">
-                            <div class="rank-name"><?php echo htmlspecialchars($comp['compania']); ?></div>
+                            <div class="rank-name"><?php echo htmlspecialchars((string) ($comp['compania'] ?? '')); ?></div>
                             <div class="rank-sub"><?php echo $comp['aceptadas']; ?>/<?php echo $comp['cotizaciones']; ?> ventas · <?php echo $tasa; ?>% conv.</div>
                         </div>
                         <div style="min-width:100px;">
@@ -206,7 +206,7 @@ $pageTitle = 'Reportes';
                         foreach ($porCobertura as $i=>$cob): ?>
                         <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;">
                             <span style="width:10px;height:10px;border-radius:2px;background:<?php echo $cobColors[$i%count($cobColors)]; ?>;"></span>
-                            <?php echo htmlspecialchars($cob['tipo']); ?> <strong><?php echo $cob['total']; ?></strong>
+                            <?php echo htmlspecialchars((string) ($cob['tipo'] ?? '')); ?> <strong><?php echo $cob['total']; ?></strong>
                         </span>
                         <?php endforeach; ?>
                     </div>
@@ -230,8 +230,8 @@ $pageTitle = 'Reportes';
                         <div style="font-size:16px;font-weight:700;color:var(--text-muted);min-width:20px;"><?php echo $i+1; ?></div>
                         <div class="top-client-avatar"><?= e($iniciales) ?></div>
                         <div style="flex:1;">
-                            <div style="font-weight:600;font-size:14px;"><?php echo htmlspecialchars($cl['nombre']); ?></div>
-                            <div style="font-size:12px;color:var(--text-secondary);"><?php echo $cl['ventas']; ?> venta<?php echo $cl['ventas']!==1?'s':''; ?><?php if($cl['ciudad']): ?> · <?php echo htmlspecialchars($cl['ciudad']); ?><?php endif; ?></div>
+                            <div style="font-weight:600;font-size:14px;"><?php echo htmlspecialchars((string) ($cl['nombre'] ?? '')); ?></div>
+                            <div style="font-size:12px;color:var(--text-secondary);"><?php echo $cl['ventas']; ?> venta<?php echo $cl['ventas']!==1?'s':''; ?><?php if($cl['ciudad']): ?> · <?php echo htmlspecialchars((string) ($cl['ciudad'] ?? '')); ?><?php endif; ?></div>
                         </div>
                         <div style="font-weight:700;color:var(--success-color);font-size:14px;">$<?php echo number_format($cl['valor']); ?></div>
                     </div>
@@ -252,7 +252,7 @@ $pageTitle = 'Reportes';
                         <div class="timeline-item">
                             <div class="timeline-marker"><?php echo $act['icono']; ?></div>
                             <div style="flex:1;">
-                                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($act['actividad_desc']); ?></div>
+                                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($act['actividad_desc'] ?? '')); ?></div>
                                 <div style="font-size:11px;color:var(--text-muted);margin-top:2px;"><?php echo date('d/m/Y H:i',strtotime($act['fecha'])); ?></div>
                             </div>
                         </div>

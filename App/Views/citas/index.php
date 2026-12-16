@@ -233,7 +233,7 @@ if (isset($_GET['_ajax'])) {
                     <div class="cal-day <?php echo $esHoy?'today':''; ?>" data-action="abrirDia" data-dia="<?php echo $dia; ?>">
                         <div class="cal-day-num"><?php echo $dia; ?></div>
                         <?php foreach(array_slice($citasDia,0,2) as $c): ?>
-                        <div class="cal-event <?php echo $c['estado']==='programada'?htmlspecialchars($c['tipo']):htmlspecialchars($c['estado']); ?>"
+                        <div class="cal-event <?php echo $c['estado']==='programada'?htmlspecialchars((string) ($c['tipo'] ?? '')):htmlspecialchars((string) ($c['estado'] ?? '')); ?>"
                              data-action="verCita" data-id="<?php echo $c['id']; ?>"
                              title="<?php echo htmlspecialchars(substr($c['hora'],0,5).' - '.$c['cliente_nombre']); ?>">
                             <?php echo htmlspecialchars(substr($c['hora'],0,5).' '.$c['cliente_nombre']); ?>
@@ -276,14 +276,14 @@ if (isset($_GET['_ajax'])) {
                         </div>
                         <div style="flex:1;min-width:0;">
                             <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                                <?php echo htmlspecialchars($p['cliente_nombre']); ?>
+                                <?php echo htmlspecialchars((string) ($p['cliente_nombre'] ?? '')); ?>
                             </div>
                             <div style="font-size:12px;color:var(--text-secondary);">
                                 <strong style="color:var(--accent-color);"><?php echo substr($p['hora'],0,5); ?></strong>
                                 &nbsp;<?php echo isset($tipoIcon[$p['tipo']]) ? icono($tipoIcon[$p['tipo']]) : ''; ?> <?php echo ucfirst($p['tipo']); ?>
                             </div>
                             <?php if (!empty($p['cliente_telefono'])): ?>
-                            <div style="font-size:11px;color:var(--text-muted);"><?= icono('telephone') ?> <?php echo htmlspecialchars($p['cliente_telefono']); ?></div>
+                            <div style="font-size:11px;color:var(--text-muted);"><?= icono('telephone') ?> <?php echo htmlspecialchars((string) ($p['cliente_telefono'] ?? '')); ?></div>
                             <?php endif; ?>
                         </div>
                         <button class="btn btn-ghost btn-icon btn-sm" data-action="verCita" data-id="<?php echo $p['id']; ?>">

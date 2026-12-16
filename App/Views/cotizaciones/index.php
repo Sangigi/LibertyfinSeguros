@@ -649,7 +649,7 @@ $pageTitle = 'Cotizaciones';
                             ?>
                             <tr data-id="<?php echo $cot['id']; ?>"
                                 data-estado="<?php echo $cot['estado']; ?>"
-                                data-compania="<?php echo htmlspecialchars($cot['compania']); ?>"
+                                data-compania="<?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?>"
                                 data-ramo="<?php echo $cot['ramo']; ?>"
                                 data-search="<?php echo htmlspecialchars(strtolower($cot['cliente_nombre'].' '.$cot['folio'].' '.($cot['vehiculo']??''))); ?>"
                                 data-vence="<?php echo htmlspecialchars($cot['fecha_fin_vigencia'] ?? ''); ?>"
@@ -658,7 +658,7 @@ $pageTitle = 'Cotizaciones';
                                     <?php if (!empty($cot['folio'])): ?>
                                     <div style="display:flex;align-items:center;gap:6px;">
                                         <span><?php echo icono($ramoIcono); ?></span>
-                                        <span class="folio-tag"><?php echo htmlspecialchars($cot['folio']); ?></span>
+                                        <span class="folio-tag"><?php echo htmlspecialchars((string) ($cot['folio'] ?? '')); ?></span>
                                     </div>
                                     <?php else: ?>
                                     <span class="folio-tag empty">Sin folio</span>
@@ -670,16 +670,16 @@ $pageTitle = 'Cotizaciones';
                                             <?php echo htmlspecialchars($iniciales); ?>
                                         </div>
                                         <div>
-                                            <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars($cot['cliente_nombre']); ?></div>
+                                            <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars((string) ($cot['cliente_nombre'] ?? '')); ?></div>
                                             <?php if (!empty($cot['vehiculo'])): ?>
-                                            <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($cot['vehiculo']); ?></div>
+                                            <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($cot['vehiculo'] ?? '')); ?></div>
                                             <?php endif; ?>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
-                                    <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars($cot['compania']); ?></div>
-                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($cot['tipo_cobertura']); ?></div>
+                                    <div style="font-weight:600;font-size:13px;"><?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?></div>
+                                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($cot['tipo_cobertura'] ?? '')); ?></div>
                                 </td>
                                 <td>
                                     <div style="font-weight:700;color:var(--success-color);">$<?php echo number_format((float)$cot['precio'],2); ?></div>

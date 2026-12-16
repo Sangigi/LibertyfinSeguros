@@ -228,8 +228,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['accion'] ?? '') === 'emi_pdf
 </div>
 <?php endif; ?>
 <div class="info-strip">
-    <div class="item"><span class="label">Cliente</span><span class="value"><?= htmlspecialchars($cot['cliente_nombre']) ?></span></div>
-    <div class="item"><span class="label">Asesor</span><span class="value"><?= htmlspecialchars($cot['asesor_nombre']) ?></span></div>
+    <div class="item"><span class="label">Cliente</span><span class="value"><?= htmlspecialchars((string) ($cot['cliente_nombre'] ?? '')) ?></span></div>
+    <div class="item"><span class="label">Asesor</span><span class="value"><?= htmlspecialchars((string) ($cot['asesor_nombre'] ?? '')) ?></span></div>
     <div class="item"><span class="label">Ramo</span><span class="value"><?= htmlspecialchars(CotizacionModel::etiquetasRamo()[$ramo] ?? ucfirst(str_replace('_',' ', $ramo))) ?></span></div>
     <div class="item"><span class="label">Compañía</span><span class="value"><?= htmlspecialchars($cot['compania'] ?? '—') ?></span></div>
     <div class="item">
@@ -282,7 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['accion'] ?? '') === 'emi_pdf
                 <td style="font-size:11px;color:#475569;max-width:160px;word-break:break-word;"><?= $hasDoc ? htmlspecialchars($doc['nombre_original'] ?? $doc['nombre_archivo'] ?? '—') : '<em style="color:#94a3b8;">No subido</em>' ?></td>
                 <td style="font-size:11px;white-space:nowrap;color:#64748b;"><?= !empty($doc['subido_en']) ? date('d/m/Y H:i', strtotime($doc['subido_en'])) : '—' ?></td>
                 <td><span class="pill <?= $pillClass ?>"><?= $pillTxt ?></span></td>
-                <td style="font-size:11px;color:#64748b;"><?= !empty($ckr['nota']) ? htmlspecialchars($ckr['nota']) : '<span style="color:#cbd5e1;">—</span>' ?></td>
+                <td style="font-size:11px;color:#64748b;"><?= !empty($ckr['nota']) ? htmlspecialchars((string) ($ckr['nota'] ?? '')) : '<span style="color:#cbd5e1;">—</span>' ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
@@ -1035,7 +1035,7 @@ $arrow = static function (int $ahora, int $antes): string {
                 <tr>
                     <td><div style="display:flex;align-items:center;gap:8px;">
                         <div class="ava"><?= e(strtoupper(substr($ag['nombre'],0,1).substr($ag['apellido'],0,1))) ?></div>
-                        <span style="font-weight:600;"><?php echo htmlspecialchars($ag['nombre']); ?></span>
+                        <span style="font-weight:600;"><?php echo htmlspecialchars((string) ($ag['nombre'] ?? '')); ?></span>
                     </div></td>
                     <td><?php echo $ag['clientes_mes']; ?></td>
                     <td><strong style="color:var(--success-color);"><?php echo $ag['ventas_mes']; ?></strong></td>
@@ -1096,7 +1096,7 @@ $arrow = static function (int $ahora, int $antes): string {
                     <div class="ava"><?= e(strtoupper(substr($ag['nombre'],0,1).substr($ag['apellido'],0,1))) ?></div>
                     <div>
                         <div style="font-weight:600;"><?php echo htmlspecialchars($ag['nombre'].' '.$ag['apellido']); ?></div>
-                        <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($ag['correo']); ?></div>
+                        <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($ag['correo'] ?? '')); ?></div>
                     </div>
                 </div></td>
                 <td><?php echo $ag['total_clientes']; ?></td>
@@ -1205,10 +1205,10 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
         <div class="act-item">
             <div class="act-icon" style="background:<?php echo $ic[1]; ?>;"><?php echo $ic[0]; ?></div>
             <div style="flex:1;">
-                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($act['titulo']); ?></div>
+                <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($act['titulo'] ?? '')); ?></div>
                 <div style="font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <span><?= icono('person') ?> <?php echo htmlspecialchars($act['agente_nombre']); ?></span>
-                    <span>·</span><span><?php echo htmlspecialchars($act['cliente_nombre']); ?></span>
+                    <span><?= icono('person') ?> <?php echo htmlspecialchars((string) ($act['agente_nombre'] ?? '')); ?></span>
+                    <span>·</span><span><?php echo htmlspecialchars((string) ($act['cliente_nombre'] ?? '')); ?></span>
                     <span>·</span><span><?php echo $hace; ?></span>
                 </div>
             </div>
@@ -1235,7 +1235,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                     <div class="ava" style="width:44px;height:44px;font-size:17px;"><?= e(strtoupper(substr($asFi['nombre'],0,1).substr($asFi['apellido'],0,1))) ?></div>
                     <div>
                         <div style="font-weight:700;"><?php echo htmlspecialchars($asFi['nombre'].' '.$asFi['apellido']); ?></div>
-                        <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($asFi['correo']); ?></div>
+                        <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($asFi['correo'] ?? '')); ?></div>
                     </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -1258,7 +1258,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                 <div style="display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border-color);">
                     <span style="font-size:13px;font-weight:700;color:var(--accent-color);min-width:44px;"><?php echo substr($ci['hora'],0,5); ?></span>
                     <div>
-                        <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($ci['cliente']); ?></div>
+                        <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($ci['cliente'] ?? '')); ?></div>
                         <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($ci['asesor'].' · '.ucfirst($ci['tipo'])); ?></div>
                     </div>
                 </div>
@@ -1300,7 +1300,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                                 <?php if ($ag['id']==$agenteId): ?><span style="font-size:11px;color:var(--text-muted);"> (tú)</span><?php endif; ?>
                                 <?php if (!$activo): ?><span style="font-size:10px;background:#fee2e2;color:#dc2626;border-radius:4px;padding:1px 5px;margin-left:4px;">Inactivo</span><?php endif; ?>
                             </div>
-                            <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($ag['correo']); ?></div>
+                            <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($ag['correo'] ?? '')); ?></div>
                         </div>
                     </div></td>
                     <td><span class="rol-tag <?php echo $ag['rol']; ?>"><?php echo htmlspecialchars(\App\Models\AgentModel::labelPuesto($ag['puesto'] ?? null, $ag['rol'])); ?></span></td>
@@ -1318,7 +1318,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                             <select class="form-select adm-rol-select" style="font-size:11px;padding:3px 6px;width:auto;"
                                     data-agente-id="<?php echo $ag['id']; ?>">
                                 <?php foreach ($puestosAsignables as $key => $info): ?>
-                                <option value="<?php echo $key; ?>" <?php echo $puestoActual===$key?'selected':''; ?>><?php echo htmlspecialchars($info['label']); ?></option>
+                                <option value="<?php echo $key; ?>" <?php echo $puestoActual===$key?'selected':''; ?>><?php echo htmlspecialchars((string) ($info['label'] ?? '')); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <?php endif; ?>
@@ -1413,7 +1413,7 @@ $totPerd = array_sum(array_column($pipeline,'perdidas'));
                 <input type="checkbox" id="cb_<?php echo $cl['id']; ?>" value="<?php echo $cl['id']; ?>">
                 <div style="flex:1;">
                     <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($cl['nombre'].' '.$cl['apellido_paterno'].' '.$cl['apellido_materno']); ?></div>
-                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars($cl['correo']); ?></div>
+                    <div style="font-size:11px;color:var(--text-muted);"><?php echo htmlspecialchars((string) ($cl['correo'] ?? '')); ?></div>
                 </div>
                 <div style="text-align:right;">
                     <span class="badge badge-neutral" style="font-size:10px;"><?php echo $cl['total_cotizaciones']; ?> cot.</span>
@@ -1482,23 +1482,23 @@ $urgentes   = count(array_filter($renovacionesPendientes, fn($r) => isset($r['di
                     <span class="badge <?= $polEstBadge ?>" style="font-size:10px;"><?= $polEstLabel ?></span>
                     <?php endif; ?>
                 </div>
-                <div style="font-size:15px;font-weight:700;margin-bottom:4px;"><?= htmlspecialchars($r['cliente_nombre']) ?></div>
+                <div style="font-size:15px;font-weight:700;margin-bottom:4px;"><?= htmlspecialchars((string) ($r['cliente_nombre'] ?? '')) ?></div>
                 <div style="font-size:12px;color:var(--text-muted);display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
-                    <?php if ($r['cliente_correo']): ?><span><?= icono('envelope') ?> <?= htmlspecialchars($r['cliente_correo']) ?></span><?php endif; ?>
-                    <?php if ($r['cliente_tel']): ?><span><?= icono('telephone') ?> <?= htmlspecialchars($r['cliente_tel']) ?></span><?php endif; ?>
-                    <span><?= icono('person') ?> Asesor:<strong><?= htmlspecialchars($r['asesor_nombre']) ?></strong></span>
+                    <?php if ($r['cliente_correo']): ?><span><?= icono('envelope') ?> <?= htmlspecialchars((string) ($r['cliente_correo'] ?? '')) ?></span><?php endif; ?>
+                    <?php if ($r['cliente_tel']): ?><span><?= icono('telephone') ?> <?= htmlspecialchars((string) ($r['cliente_tel'] ?? '')) ?></span><?php endif; ?>
+                    <span><?= icono('person') ?> Asesor:<strong><?= htmlspecialchars((string) ($r['asesor_nombre'] ?? '')) ?></strong></span>
                 </div>
                 <?php if (!empty($r['numero_poliza']) || !empty($r['compania'])): ?>
                 <div style="font-size:12px;color:var(--text-secondary);display:flex;gap:10px;flex-wrap:wrap;">
-                    <?php if ($r['compania']): ?><span><?= icono('building') ?> <?= htmlspecialchars($r['compania']) ?></span><?php endif; ?>
-                    <?php if ($r['numero_poliza']): ?><span># <code style="font-size:11px;"><?= htmlspecialchars($r['numero_poliza']) ?></code></span><?php endif; ?>
+                    <?php if ($r['compania']): ?><span><?= icono('building') ?> <?= htmlspecialchars((string) ($r['compania'] ?? '')) ?></span><?php endif; ?>
+                    <?php if ($r['numero_poliza']): ?><span># <code style="font-size:11px;"><?= htmlspecialchars((string) ($r['numero_poliza'] ?? '')) ?></code></span><?php endif; ?>
                     <?php if ($r['frecuencia_renovacion']): ?><span><?= icono('arrow-repeat') ?> <?= ucfirst($r['frecuencia_renovacion']) ?></span><?php endif; ?>
                     <?php if ($fechaFin): ?><span><?= icono('hourglass-split') ?> Vence:<strong><?= $fechaFin ?></strong></span><?php endif; ?>
                 </div>
                 <?php endif; ?>
                 <?php if (!empty($r['descripcion'])): ?>
                 <div style="margin-top:8px;padding:6px 10px;background:var(--bg-secondary);border-radius:6px;font-size:11px;color:var(--text-muted);">
-                    <?= icono('chat-dots') ?> <?= htmlspecialchars($r['descripcion']) ?>
+                    <?= icono('chat-dots') ?> <?= htmlspecialchars((string) ($r['descripcion'] ?? '')) ?>
                 </div>
                 <?php endif; ?>
                 <div style="margin-top:8px;font-size:11px;color:var(--text-muted);"><?= icono('calendar-event') ?> Solicitado: <?= $fechaSol ?></div>
@@ -1782,14 +1782,14 @@ $urgentes   = count(array_filter($renovacionesPendientes, fn($r) => isset($r['di
             data-f="<?= e(mb_strtolower($cot['folio']??'')) ?>"
             data-cl="<?= e(mb_strtolower($cot['cliente_nombre'])) ?>"
             data-co="<?= e(mb_strtolower($cot['compania'])) ?>"
-            data-ag="<?php echo htmlspecialchars($cot['agente_nombre']); ?>"
+            data-ag="<?php echo htmlspecialchars((string) ($cot['agente_nombre'] ?? '')); ?>"
             data-st="<?php echo $cot['estado']; ?>"
             data-vence="<?php echo htmlspecialchars($cot['fecha_fin_vigencia'] ?? ''); ?>"
             data-cot='<?php echo htmlspecialchars(json_encode(['id'=>$cot['id'],'folio'=>$cot['folio']??'','cliente_nombre'=>$cot['cliente_nombre'],'agente_nombre'=>$cot['agente_nombre'],'compania'=>$cot['compania'],'tipo_cobertura'=>$cot['tipo_cobertura']??'','precio'=>$cot['precio'],'estado'=>$cot['estado'],'fecha'=>$cot['fecha'],'fecha_fin_vigencia'=>$cot['fecha_fin_vigencia']??'']),ENT_QUOTES); ?>'>
-            <td><?php if(!empty($cot['folio'])): ?><span class="fmono"><?php echo htmlspecialchars($cot['folio']); ?></span><?php else: ?><span style="color:var(--text-muted);">—</span><?php endif; ?></td>
-            <td style="font-weight:600;"><?php echo htmlspecialchars($cot['cliente_nombre']); ?></td>
-            <td><span style="font-size:12px;background:var(--bg-secondary);padding:2px 8px;border-radius:4px;"><?php echo htmlspecialchars($cot['agente_nombre']); ?></span></td>
-            <td><?php echo htmlspecialchars($cot['compania']); ?></td>
+            <td><?php if(!empty($cot['folio'])): ?><span class="fmono"><?php echo htmlspecialchars((string) ($cot['folio'] ?? '')); ?></span><?php else: ?><span style="color:var(--text-muted);">—</span><?php endif; ?></td>
+            <td style="font-weight:600;"><?php echo htmlspecialchars((string) ($cot['cliente_nombre'] ?? '')); ?></td>
+            <td><span style="font-size:12px;background:var(--bg-secondary);padding:2px 8px;border-radius:4px;"><?php echo htmlspecialchars((string) ($cot['agente_nombre'] ?? '')); ?></span></td>
+            <td><?php echo htmlspecialchars((string) ($cot['compania'] ?? '')); ?></td>
             <td><strong style="color:var(--success-color);">$<?php echo number_format((float)$cot['precio'],0); ?></strong></td>
             <td><span class="badge <?php echo $bd; ?>"><?php echo ucfirst($cot['estado']); ?></span></td>
             <td style="font-size:12px;color:var(--text-muted);"><?php echo date('d/m/Y',strtotime($cot['fecha'])); ?></td>
@@ -1850,7 +1850,7 @@ $urgentes   = count(array_filter($renovacionesPendientes, fn($r) => isset($r['di
             ?>
             <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--bg-secondary);border-radius:var(--border-radius-sm);margin-bottom:10px;border-left:3px solid var(--accent-color);">
                 <span style="font-size:24px;"><?= icono('telephone') ?></span>
-                <div><div style="font-weight:700;font-size:14px;"><?php echo htmlspecialchars($row['valor']); ?></div><div style="font-size:12px;color:var(--text-secondary);"><?php echo htmlspecialchars($nombre); ?></div></div>
+                <div><div style="font-weight:700;font-size:14px;"><?php echo htmlspecialchars((string) ($row['valor'] ?? '')); ?></div><div style="font-size:12px;color:var(--text-secondary);"><?php echo htmlspecialchars($nombre); ?></div></div>
                 <a href="tel:<?php echo preg_replace('/\D/','',$row['valor']); ?>" style="margin-left:auto;background:var(--accent-color);color:#fff;border-radius:99px;padding:6px 14px;font-size:12px;font-weight:600;text-decoration:none;">Llamar</a>
             </div>
             <?php endforeach; ?>
@@ -2249,7 +2249,7 @@ if ($puedeCatalogos) {
             <div class="form-group"><label class="form-label">Puesto</label>
                 <select class="form-select" id="nR">
                     <?php foreach ($puestosAsignables as $key => $info): ?>
-                    <option value="<?php echo $key; ?>"><?php echo htmlspecialchars($info['label']); ?></option>
+                    <option value="<?php echo $key; ?>"><?php echo htmlspecialchars((string) ($info['label'] ?? '')); ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -2592,7 +2592,7 @@ function abrirDetalleClientes(accion, params, titulo){
         if (!d.detalle.length) { body.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px;">Sin clientes en este periodo.</p>'; return; }
         // Ícono y nombre de cada ramo, del catálogo de la empresa (HTML ya escapado).
         const ramoLabels = <?php echo json_encode(array_map(
-            static fn(array $r): string => icono($r['icono']) . ' ' . htmlspecialchars($r['label']),
+            static fn(array $r): string => icono($r['icono']) . ' ' . htmlspecialchars((string) ($r['label'] ?? '')),
             CotizacionModel::infoRamos()
         ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         const rows = d.detalle.map(c => {
