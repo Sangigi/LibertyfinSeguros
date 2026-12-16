@@ -253,7 +253,7 @@ $pageTitle = 'Reportes';
                             <div class="timeline-marker"><?php echo $act['icono']; ?></div>
                             <div style="flex:1;">
                                 <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($act['actividad_desc'] ?? '')); ?></div>
-                                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;"><?php echo date('d/m/Y H:i',strtotime($act['fecha'])); ?></div>
+                                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;"><?php echo fecha_mx($act['fecha'] ?? null, 'd/m/Y H:i'); ?></div>
                             </div>
                         </div>
                         <?php endforeach; ?>

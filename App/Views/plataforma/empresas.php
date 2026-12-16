@@ -203,7 +203,7 @@ $h = static fn(?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 
                     <td>
                         <span class="plat-badge <?= $susCss ?>"><?= $h($sus['etiqueta']) ?></span>
                         <?php if ($sus['vence']): ?>
-                            <div style="color:#94a3b8;font-size:12px">hasta <?= $h(date('d/m/Y', strtotime($sus['vence']))) ?></div>
+                            <div style="color:#94a3b8;font-size:12px">hasta <?= $h(fecha_mx($sus['vence'] ?? null, 'd/m/Y')) ?></div>
                         <?php endif; ?>
                         <?php if (($e['origen'] ?? '') === 'landing'): ?>
                             <div style="color:#94a3b8;font-size:12px">desde la landing</div>

@@ -469,7 +469,7 @@ $pageTitle = 'Clientes';
                                 </td>
                                 <?php endif; ?>
                                 <td><span class="badge <?php echo $estadoInfo['class']; ?>"><?php echo $estadoInfo['label']; ?></span></td>
-                                <td style="font-size:12px;color:var(--text-secondary);"><?php echo date('d/m/Y', strtotime($cliente['fecha_registro'])); ?></td>
+                                <td style="font-size:12px;color:var(--text-secondary);"><?php echo fecha_mx($cliente['fecha_registro'] ?? null, 'd/m/Y'); ?></td>
                                 <td>
                                     <div class="action-buttons">
                                         <a href="/cliente/<?php echo $cliente['id']; ?>" class="btn btn-sm btn-outline" title="Ver detalle"><?= icono('eye') ?></a>

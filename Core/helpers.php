@@ -33,6 +33,18 @@ function e(mixed $valor): string
 }
 
 /**
+ * Fecha de la BD con formato para mostrar ('d/m/Y' por defecto).
+ * Si viene vacía, nula o no se puede leer, devuelve $vacio en lugar de
+ * romper la vista (con strict_types, strtotime(null) es un TypeError).
+ */
+function fecha_mx(mixed $valor, string $formato = 'd/m/Y', string $vacio = '—'): string
+{
+    if ($valor === null || $valor === '' || str_starts_with((string) $valor, '0000-00-00')) return $vacio;
+    $ts = strtotime((string) $valor);
+    return $ts === false ? $vacio : date($formato, $ts);
+}
+
+/**
  * URL absoluta del sitio.
  *
  * Usa APP_URL de .env.php. Si no está definida y hay una petición web, se

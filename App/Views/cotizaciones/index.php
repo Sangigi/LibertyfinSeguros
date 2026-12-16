@@ -691,12 +691,12 @@ $pageTitle = 'Cotizaciones';
                                     <span class="badge <?php echo $estInfo['class']; ?>"><?php echo $estInfo['label']; ?></span>
                                 </td>
                                 <td style="font-size:12px;color:var(--text-secondary);">
-                                    <?php echo $cot['fecha'] ? date('d/m/Y', strtotime($cot['fecha'])) : '—'; ?>
+                                    <?php echo $cot['fecha'] ? fecha_mx($cot['fecha'] ?? null, 'd/m/Y') : '—'; ?>
                                 </td>
                                 <td style="font-size:12px;">
                                     <?php if (!empty($cot['fecha_fin_vigencia'])): ?>
                                     <?php $diasRestantes = (int)ceil((strtotime($cot['fecha_fin_vigencia']) - time()) / 86400); ?>
-                                    <div><?php echo date('d/m/Y', strtotime($cot['fecha_fin_vigencia'])); ?></div>
+                                    <div><?php echo fecha_mx($cot['fecha_fin_vigencia'] ?? null, 'd/m/Y'); ?></div>
                                     <?php if ($diasRestantes <= 0): ?>
                                     <div style="font-size:10px;color:#dc2626;font-weight:700;">VENCIDA</div>
                                     <?php elseif ($diasRestantes <= 30): ?>

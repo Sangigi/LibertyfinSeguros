@@ -95,7 +95,9 @@ $clientesList = $clienteModel->getParaSelector($agenteId);
 
 $citasPorDia = [];
 foreach ($citas as $c) {
-    $dia = (int)date('j', strtotime($c['fecha']));
+    $tsCita = strtotime((string) ($c['fecha'] ?? ''));
+    if ($tsCita === false) continue;
+    $dia = (int) date('j', $tsCita);
     $citasPorDia[$dia][] = $c;
 }
 

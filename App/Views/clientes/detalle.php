@@ -1370,9 +1370,9 @@ $pageTitle=$nombreCompleto;
                                     <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;"># <?php echo htmlspecialchars((string) ($pol['numero_poliza'] ?? '')); ?></div>
                                     <?php endif; ?>
                                     <div style="font-size:12px;color:var(--text-secondary);display:flex;gap:12px;flex-wrap:wrap;">
-                                        <?php if ($pol['fecha_inicio']): ?><span><?= icono('calendar-event') ?> <?php echo date('d/m/Y',strtotime($pol['fecha_inicio'])); ?></span><?php endif; ?>
+                                        <?php if ($pol['fecha_inicio']): ?><span><?= icono('calendar-event') ?> <?php echo fecha_mx($pol['fecha_inicio'] ?? null, 'd/m/Y'); ?></span><?php endif; ?>
                                         <?php if ($pol['fecha_fin']): ?>
-                                        <span><?= icono('hourglass-split') ?> <?php echo date('d/m/Y',strtotime($pol['fecha_fin'])); ?></span>
+                                        <span><?= icono('hourglass-split') ?> <?php echo fecha_mx($pol['fecha_fin'] ?? null, 'd/m/Y'); ?></span>
                                         <?php if (!in_array($pol['estado'],['vencida','cancelada'],true)): ?>
                                         <span class="poliza-dias <?php echo $dCss; ?>"><?php echo $dias; ?> días</span>
                                         <?php endif; ?>
@@ -1479,7 +1479,7 @@ $pageTitle=$nombreCompleto;
                                 <div style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars((string) ($ev['titulo'] ?? '')); ?></div>
                                 <?php if (!empty($ev['descripcion'])): ?><div style="font-size:13px;color:var(--text-secondary);margin-top:3px;"><?php echo htmlspecialchars((string) ($ev['descripcion'] ?? '')); ?></div><?php endif; ?>
                                 <div class="timeline-meta">
-                                    <span><?php echo date('d/m/Y H:i',strtotime($ev['fecha'])); ?></span>
+                                    <span><?php echo fecha_mx($ev['fecha'] ?? null, 'd/m/Y H:i'); ?></span>
                                     <?php if (!empty($ev['agente_nombre'])): ?><span>· <?php echo htmlspecialchars((string) ($ev['agente_nombre'] ?? '')); ?></span><?php endif; ?>
                                 </div>
                             </div>
@@ -1500,7 +1500,7 @@ $pageTitle=$nombreCompleto;
                         <?php foreach ($notas as $nota): ?>
                         <div style="padding:10px 0;border-bottom:1px solid var(--border-color,#e5e7eb);font-size:13px;">
                             <div style="white-space:pre-line;"><?php echo nl2br(htmlspecialchars((string) ($nota['texto'] ?? ''))); ?></div>
-                            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;"><?php echo date('d/m/Y H:i',strtotime($nota['fecha'])); ?><?php if (!empty($nota['agente_nombre'])): ?> · <?php echo htmlspecialchars((string) ($nota['agente_nombre'] ?? '')); ?><?php endif; ?></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;"><?php echo fecha_mx($nota['fecha'] ?? null, 'd/m/Y H:i'); ?><?php if (!empty($nota['agente_nombre'])): ?> · <?php echo htmlspecialchars((string) ($nota['agente_nombre'] ?? '')); ?><?php endif; ?></div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -1585,13 +1585,13 @@ $BADGE_PAGO_CL = [
                                         <?php if (!empty($_dr['rines_lujo'])): ?><span>· Rines: <?= ucfirst($_dr['rines_lujo']) ?></span><?php endif; ?>
                                     </div>
                                     <?php endif; endif; ?>
-                                    <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;"><?php echo date('d/m/Y',strtotime($cot['fecha'])); ?>
+                                    <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;"><?php echo fecha_mx($cot['fecha'] ?? null, 'd/m/Y'); ?>
                                     <?php
                                     $cotEst = $cot['estado'] ?? '';
                                     if (!empty($cot['fecha_fin_vigencia']) && in_array($cotEst, ['aceptada', 'pagado'], true)): ?>
-                                         &middot; Fin vig.: <?php echo date('d/m/Y', strtotime($cot['fecha_fin_vigencia'])); ?>
+                                         &middot; Fin vig.: <?php echo fecha_mx($cot['fecha_fin_vigencia'] ?? null, 'd/m/Y'); ?>
                                     <?php elseif (!empty($cot['fecha_fin_vigencia'])): ?>
-                                         &middot; Vig. propuesta: <?php echo date('d/m/Y', strtotime($cot['fecha_fin_vigencia'])); ?>
+                                         &middot; Vig. propuesta: <?php echo fecha_mx($cot['fecha_fin_vigencia'] ?? null, 'd/m/Y'); ?>
                                     <?php endif; ?></div>
                                 </div>
                                 <div style="text-align:right;flex-shrink:0;">
