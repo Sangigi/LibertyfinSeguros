@@ -23,6 +23,7 @@ if (!isset($cspNonce)) {
 <meta name="csrf-token" content="<?= e(\App\Security\SessionManager::getCsrfToken()) ?>">
 <title><?= e($pageTitle) ?> | <?= e(CRM_MARCA) ?></title>
 <script src="<?= asset_url('js/csrf.js') ?>" nonce="<?= $cspNonce ?>"></script>
+<script src="<?= asset_url('js/telon.js') ?>" nonce="<?= $cspNonce ?>"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;family=Inter:wght@400;500;700&amp;display=swap">

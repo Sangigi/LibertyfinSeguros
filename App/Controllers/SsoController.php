@@ -154,11 +154,13 @@ final class SsoController
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Entrando… | <?= e(CRM_MARCA) ?></title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&amp;display=swap">
 <style nonce="<?= e($nonce) ?>">
-body{font-family:system-ui,-apple-system,sans-serif;background:#f5f4f1;color:#111110;display:grid;place-items:center;min-height:100vh;margin:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F4F3EF;color:#121212;display:grid;place-items:center;min-height:100vh;margin:0}
 .caja{max-width:420px;padding:24px;text-align:center;line-height:1.6}
 a{color:#111110}
 </style>
+<script src="<?= e(asset_url('js/telon.js')) ?>" nonce="<?= e($nonce) ?>" data-puente></script>
 </head>
 <body>
 <div class="caja" id="caja">
@@ -170,6 +172,7 @@ a{color:#111110}
   // El código sale de la barra de direcciones antes de cualquier otra cosa.
   history.replaceState(null, '', location.pathname);
   function fallo(msg) {
+    if (window.LfTelon) LfTelon.quitar();
     var c = document.getElementById('caja');
     c.textContent = '';
     var p = document.createElement('p'); p.textContent = msg; c.appendChild(p);
@@ -181,7 +184,7 @@ a{color:#111110}
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({ codigo: m[1] })
   }).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.redirect) { location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
+    if (d && d.redirect) { if (window.LfTelon) LfTelon.sigue(); location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
   }).catch(function () { fallo('No se pudo entrar. Revisa tu conexión.'); });
 })();
 </script>
