@@ -82,7 +82,9 @@ class SessionManager
             . "img-src 'self' data: blob:; "
             . "connect-src 'self' https://cdn.jsdelivr.net; "
             . "frame-src 'self'; "
-            . "form-action 'self'; "
+            // Salir y crear contraseña son formularios que terminan en /acceso/
+            // de la landing, y Chrome revisa también a dónde redirigen.
+            . "form-action 'self' " . \App\Support\Landing::origen() . '; '
             . "base-uri 'self'; "
             . "object-src 'none'; "
             . "frame-ancestors 'none'"

@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Security\SessionManager;
 use App\Security\SecurityLogger;
+use App\Support\Landing;
 
 class LogoutController
 {
@@ -28,8 +29,9 @@ class LogoutController
 
         SessionManager::destroy();
 
+        // Al inicio de sesión único, que también cierra su copia de esta sesión.
         $base = getenv('APP_URL') ?: '';
-        header("Location: {$base}/login");
+        header('Location: ' . (Landing::acceso('salio') ?: "{$base}/login"));
         exit;
     }
 }

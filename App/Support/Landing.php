@@ -37,6 +37,29 @@ final class Landing
         return $base . ltrim($ruta, '/');
     }
 
+    /**
+     * El inicio de sesión único (/acceso/) con el diseño de Seguros. $aviso es
+     * uno de los que conoce la landing: salio, vencida, entrada, clave,
+     * inactiva, error. '' si la landing no está conectada: entonces el login
+     * es el de aquí.
+     */
+    public static function acceso(string $aviso = ''): string
+    {
+        if (!self::activa()) {
+            return '';
+        }
+        return self::url('acceso/?' . http_build_query(array_filter(['s' => 'seguros', 'aviso' => $aviso])));
+    }
+
+    /** Origen de la landing (https://libertyfin.com.mx), para la política de contenido. */
+    public static function origen(): string
+    {
+        $u = parse_url(self::url());
+        return isset($u['scheme'], $u['host'])
+            ? $u['scheme'] . '://' . $u['host'] . (isset($u['port']) ? ':' . $u['port'] : '')
+            : '';
+    }
+
     public static function cliente(): string
     {
         return (string) (getenv('LANDING_CLIENTE') ?: 'libertyfin');

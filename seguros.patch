@@ -1,0 +1,503 @@
+diff --git a/App/Controllers/LandingApiController.php b/App/Controllers/LandingApiController.php
+index ec612bc..4efb7aa 100644
+--- a/App/Controllers/LandingApiController.php
++++ b/App/Controllers/LandingApiController.php
+@@ -26,6 +26,7 @@ use PDO;
+  *   planes_publicos    el plan y su precio (no lleva firma: es público)
+  *   registro_landing   prueba gratis          firma: cliente.correo.ts
+  *   cuenta_login       login único de /acceso firma: cliente.correo.ts
++ *   cuenta_elegir      la agencia elegida     firma: cliente.codigo.ts
+  *   sso_canjear        código SSO → token     firma: cliente.codigo.ts
+  *
+  * CON TOKEN DE CUENTA (Authorization: Bearer …):
+@@ -60,7 +61,8 @@ final class LandingApiController
+                 'planes_publicos'  => self::planesPublicos(),
+                 'registro_landing' => self::registro($datos),
+                 'cuenta_login'     => self::login($datos),
+-                'sso_canjear'      => self::canjear($datos),
++                'cuenta_elegir'    => self::canjear($datos, CuentaLanding::ELEGIR),
++                'sso_canjear'      => self::canjear($datos, CuentaLanding::SSO),
+                 'cuenta_resumen'   => self::resumen(),
+                 'cuenta_cobro'     => self::cobro($datos),
+                 'cuenta_entrada'   => self::entrada(),
+@@ -119,7 +121,8 @@ final class LandingApiController
+ 
+         // La contraseña abrió varias cuentas. Desde la landing solo cuentan
+         // las de agencia (el propietario no entra por aquí): si queda una, es
+-        // esa; si quedan varias agencias, que entre directo al CRM y elija.
++        // esa; si quedan varias agencias, la landing pregunta a cuál y la
++        // pide con cuenta_elegir (un código por agencia, de un solo uso).
+         if ($r['estado'] === 'elegir_empresa') {
+             $deAgencia = [];
+             foreach ($r['cuentas'] as $c) {
+@@ -129,10 +132,16 @@ final class LandingApiController
+                 }
+             }
+             if (count($deAgencia) > 1) {
++                RateLimiter::clear('landing:' . $correo, $ip);
+                 self::responder(409, [
+                     'success' => false,
+                     'codigo'  => 'varias',
+-                    'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/') . '.',
++                    'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/?local=1') . '.',
++                    'cuentas' => array_map(static fn(array $a): array => [
++                        'codigo' => CuentaLanding::emitirCodigo((int) $a['id'], CuentaLanding::ELEGIR, Landing::cliente(), !empty($d['recordar'])),
++                        'nombre' => (string) $a['empresa_nombre'],
++                        'rol'    => \App\Security\Roles::etiqueta((string) $a['rol']),
++                    ], $deAgencia),
+                 ]);
+             }
+             $agente = $deAgencia[0] ?? null;
+@@ -158,12 +167,13 @@ final class LandingApiController
+         self::responder(200, self::cuenta($agente, $t));
+     }
+ 
+-    private static function canjear(array $d): never
++    /** Un código de un solo uso ('sso' o 'elegir') por el token de esa cuenta. */
++    private static function canjear(array $d, string $tipo): never
+     {
+         $codigo = (string) ($d['codigo'] ?? '');
+         self::exigirFirma(Landing::secreto(), Landing::cliente() . '.' . $codigo, $d);
+ 
+-        $canje  = CuentaLanding::canjearCodigo($codigo, CuentaLanding::SSO, Landing::cliente());
++        $canje  = CuentaLanding::canjearCodigo($codigo, $tipo, Landing::cliente());
+         $agente = $canje ? CuentaLanding::agente($canje['agente_id']) : null;
+ 
+         if ($agente === null || !CuentaLanding::puedeEntrar($agente)) {
+@@ -256,7 +266,7 @@ final class LandingApiController
+     private static function entrada(): never
+     {
+         $agente = self::exigirToken();
+-        $codigo = CuentaLanding::emitirCodigo((int) $agente['id'], CuentaLanding::ENTRADA, Landing::cliente());
++        $codigo = CuentaLanding::emitirCodigo((int) $agente['id'], CuentaLanding::ENTRADA, Landing::cliente(), $agente['token_recordar']);
+ 
+         self::responder(200, ['success' => true, 'codigo' => $codigo, 'url' => url('/entrar') . '#c=' . $codigo]);
+     }
+diff --git a/App/Controllers/LoginController.php b/App/Controllers/LoginController.php
+index 2c3eefc..250f701 100644
+--- a/App/Controllers/LoginController.php
++++ b/App/Controllers/LoginController.php
+@@ -10,7 +10,8 @@ use App\Services\LoginService;
+ use App\Models\AgentModel;
+ 
+ /**
+- * Controlador de login.
++ * Controlador del login de respaldo (/?local=1). El de todos los días es el
++ * único de la landing (libertyfin.com.mx/acceso): ver App/Views/public/login.php.
+  *
+  * Mejoras de seguridad aplicadas:
+  *  - Validación de token CSRF antes de procesar credenciales
+@@ -47,7 +48,7 @@ class LoginController
+ 
+         if (!SessionManager::validateCsrf($csrfToken)) {
+             SecurityLogger::log('csrf_rejected', ['ip' => $ip]);
+-            self::respond($esAjax, 403, '/login?error=1', 'Token CSRF inválido');
++            self::respond($esAjax, 403, '/login?local=1&error=1', 'Token CSRF inválido');
+         }
+ 
+         // ── 1b. Segundo paso: eligió a qué cuenta entrar ──────────────────────
+@@ -61,7 +62,7 @@ class LoginController
+         $recordar   = !empty($_POST['recordar']);
+ 
+         if (!$correo || !$contrasena) {
+-            self::respond($esAjax, 400, '/login?error=1', 'Campos requeridos');
++            self::respond($esAjax, 400, '/login?local=1&error=1', 'Campos requeridos');
+         }
+ 
+         // ── 3. Rate limiting ──────────────────────────────────────────────────
+@@ -70,7 +71,7 @@ class LoginController
+         // que el primero no detecta porque cada correo cuenta por separado).
+         if (RateLimiter::tooManyAttempts('*ip*', $ip, self::MAX_FALLOS_POR_IP, 900)) {
+             SecurityLogger::log('login_locked_ip', ['secs_left' => RateLimiter::secondsLeft('*ip*', $ip)]);
+-            self::respond($esAjax, 429, '/login?locked=1', 'Demasiados intentos desde tu conexión. Espera unos minutos.');
++            self::respond($esAjax, 429, '/login?local=1&locked=1', 'Demasiados intentos desde tu conexión. Espera unos minutos.');
+         }
+ 
+         if (RateLimiter::tooManyAttempts($correo, $ip)) {
+@@ -79,7 +80,7 @@ class LoginController
+                 'correo'    => $correo,
+                 'secs_left' => $segsLeft,
+             ]);
+-            self::respond($esAjax, 429, '/login?locked=1', 'Demasiados intentos. Espera ' . ceil($segsLeft / 60) . ' min.');
++            self::respond($esAjax, 429, '/login?local=1&locked=1', 'Demasiados intentos. Espera ' . ceil($segsLeft / 60) . ' min.');
+         }
+ 
+         // ── 4. Autenticación ──────────────────────────────────────────────────
+@@ -94,7 +95,7 @@ class LoginController
+         'line'  => $e->getLine(),
+         'trace' => $e->getTraceAsString(),   // ← agrega esto
+     ]);
+-    self::respond($esAjax, 500, '/login?error=1', 'Error interno');
++    self::respond($esAjax, 500, '/login?local=1&error=1', 'Error interno');
+ }
+ 
+         if ($agente) {
+@@ -132,7 +133,7 @@ class LoginController
+         // ── 5. Credenciales incorrectas ───────────────────────────────────────
+         RateLimiter::hit($correo, $ip);
+         RateLimiter::hit('*ip*', $ip, 900);
+-        self::respond($esAjax, 401, '/login?error=1', 'Correo o contraseña incorrectos');
++        self::respond($esAjax, 401, '/login?local=1&error=1', 'Correo o contraseña incorrectos');
+     }
+ 
+     // ── Varias cuentas con el mismo correo ────────────────────────────────────
+@@ -190,7 +191,7 @@ class LoginController
+ 
+         if ($agente === null) {
+             SecurityLogger::log('login_elegir_rechazado', ['agente_id' => $agenteId]);
+-            self::respond($esAjax, 401, '/login?error=1', 'Vuelve a escribir tu correo y contraseña.');
++            self::respond($esAjax, 401, '/login?local=1&error=1', 'Vuelve a escribir tu correo y contraseña.');
+         }
+ 
+         self::abrirSesion($esAjax, $agente, !empty($p['recordar']));
+@@ -225,9 +226,7 @@ class LoginController
+             error_log('[LoginController] Recordar sesión: ' . $e->getMessage());
+         }
+ 
+-        // Si venía de la landing (SSO a medias), se continúa allá; si no,
+-        // a su pantalla de inicio. Ninguno de los dos sale de la petición.
+-        $destino = SsoController::destinoPendiente() ?? self::safeRedirect($agente['rol'] ?? 'asesor');
++        $destino = self::safeRedirect($agente['rol'] ?? 'asesor');
+ 
+         if ($esAjax) {
+             header('Content-Type: application/json');
+diff --git a/App/Controllers/LogoutController.php b/App/Controllers/LogoutController.php
+index 94bc3ff..59da5e3 100644
+--- a/App/Controllers/LogoutController.php
++++ b/App/Controllers/LogoutController.php
+@@ -5,6 +5,7 @@ namespace App\Controllers;
+ 
+ use App\Security\SessionManager;
+ use App\Security\SecurityLogger;
++use App\Support\Landing;
+ 
+ class LogoutController
+ {
+@@ -28,8 +29,9 @@ class LogoutController
+ 
+         SessionManager::destroy();
+ 
++        // Al inicio de sesión único, que también cierra su copia de esta sesión.
+         $base = getenv('APP_URL') ?: '';
+-        header("Location: {$base}/login");
++        header('Location: ' . (Landing::acceso('salio') ?: "{$base}/login"));
+         exit;
+     }
+ }
+\ No newline at end of file
+diff --git a/App/Controllers/SsoController.php b/App/Controllers/SsoController.php
+index 69d419d..ed3a8b8 100644
+--- a/App/Controllers/SsoController.php
++++ b/App/Controllers/SsoController.php
+@@ -6,6 +6,7 @@ namespace App\Controllers;
+ use App\Security\SecurityLogger;
+ use App\Security\SessionManager;
+ use App\Services\CuentaLanding;
++use App\Services\SesionRecordada;
+ use App\Support\Landing;
+ 
+ /**
+@@ -14,8 +15,8 @@ use App\Support\Landing;
+  * GET /sso?cliente=…&v=…&state=…[&silencioso=1]
+  *   La landing pregunta "¿quién está aquí?". Si hay sesión, vuelve con un
+  *   código de un solo uso (?codigo=…&state=…) que la landing canjea de
+- *   servidor a servidor. Si no la hay: en modo silencioso vuelve con
+- *   ?error=login_required; si no, pide el login y al terminar continúa solo.
++ *   servidor a servidor. Si no la hay, vuelve con ?error=login_required y la
++ *   landing pide la contraseña si hace falta: el login único vive allá.
+  *   A dónde volver lo decide la lista LANDING_VOLVER, nunca la petición: v
+  *   es la posición en esa lista.
+  *
+@@ -25,9 +26,6 @@ use App\Support\Landing;
+  */
+ final class SsoController
+ {
+-    /** Minutos que se guarda un SSO pendiente mientras la persona escribe su contraseña. */
+-    private const PENDIENTE_SEG = 600;
+-
+     public static function handle(): void
+     {
+         header('Cache-Control: no-store');
+@@ -54,22 +52,11 @@ final class SsoController
+             self::error('La entrada desde Libertyfin todavía no está habilitada.');
+         }
+ 
+-        if (isset($_GET['continuar'])) {
+-            // Vuelta del login: los datos se guardaron aquí, no vienen de la URL.
+-            $p = $_SESSION['sso_pendiente'] ?? null;
+-            unset($_SESSION['sso_pendiente']);
+-            if (!is_array($p) || time() - (int) ($p['creado'] ?? 0) > self::PENDIENTE_SEG) {
+-                header('Location: /', true, 303);
+-                exit;
+-            }
+-        } else {
+-            $p = [
+-                'cliente'    => (string) ($_GET['cliente'] ?? ''),
+-                'v'          => (int) ($_GET['v'] ?? -1),
+-                'state'      => (string) ($_GET['state'] ?? ''),
+-                'silencioso' => ($_GET['silencioso'] ?? '') === '1',
+-            ];
+-        }
++        $p = [
++            'cliente' => (string) ($_GET['cliente'] ?? ''),
++            'v'       => (int) ($_GET['v'] ?? -1),
++            'state'   => (string) ($_GET['state'] ?? ''),
++        ];
+ 
+         if (!hash_equals(Landing::cliente(), $p['cliente'])) {
+             self::error('Esta entrada no viene de un sitio conocido.');
+@@ -95,25 +82,7 @@ final class SsoController
+             self::volver($volver, ['codigo' => $codigo, 'state' => $p['state']]);
+         }
+ 
+-        if ($p['silencioso']) {
+-            self::volver($volver, ['error' => 'login_required', 'state' => $p['state']]);
+-        }
+-
+-        $p['creado'] = time();
+-        $_SESSION['sso_pendiente'] = $p;
+-        header('Location: /login?desde=libertyfin', true, 303);
+-        exit;
+-    }
+-
+-    /** Para LoginController: a dónde ir después del login si había un SSO a medias. */
+-    public static function destinoPendiente(): ?string
+-    {
+-        $p = $_SESSION['sso_pendiente'] ?? null;
+-        if (!is_array($p) || time() - (int) ($p['creado'] ?? 0) > self::PENDIENTE_SEG) {
+-            unset($_SESSION['sso_pendiente']);
+-            return null;
+-        }
+-        return '/sso?continuar=1';
++        self::volver($volver, ['error' => 'login_required', 'state' => $p['state']]);
+     }
+ 
+     // ── /entrar ───────────────────────────────────────────────────────────────
+@@ -142,12 +111,29 @@ final class SsoController
+         if ($agente === null || !CuentaLanding::puedeEntrar($agente)) {
+             SecurityLogger::log('entrada_landing_rechazada', ['valido' => $canje !== null]);
+             http_response_code(401);
+-            echo json_encode(['ok' => false, 'msg' => 'La entrada ya no es válida. Vuelve a intentarlo o inicia sesión.']);
++            // /login manda al inicio de sesión único con el motivo; de ahí no
++            // se vuelve a entrar solo, así que no puede dar vueltas.
++            echo json_encode([
++                'ok'       => false,
++                'msg'      => 'La entrada ya no es válida. Vuelve a iniciar sesión.',
++                'redirect' => $agente !== null ? '/login?empresa_inactiva=1' : '/login?entrada=1',
++            ]);
+             exit;
+         }
+ 
+         SessionManager::login($agente);
+ 
++        // "Recordar sesión" se marcó en la landing: aquí vale igual.
++        try {
++            if ($canje['recordar']) {
++                SesionRecordada::emitir((int) $agente['id']);
++            } else {
++                SesionRecordada::olvidarEste();
++            }
++        } catch (\Throwable $e) {
++            error_log('[SsoController] Recordar sesión: ' . $e->getMessage());
++        }
++
+         $rol = (string) ($agente['rol'] ?? '');
+         echo json_encode([
+             'ok'       => true,
+@@ -189,13 +175,13 @@ a{color:#111110}
+     var p = document.createElement('p'); p.textContent = msg; c.appendChild(p);
+     var a = document.createElement('a'); a.href = '/login'; a.textContent = 'Iniciar sesión'; c.appendChild(a);
+   }
+-  if (!m) { fallo('Este enlace de entrada no es válido.'); return; }
++  if (!m) { location.replace('/'); return; }   // recargó o volvió atrás: el código ya se usó
+   fetch('/entrar', {
+     method: 'POST', credentials: 'same-origin',
+     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+     body: JSON.stringify({ codigo: m[1] })
+   }).then(function (r) { return r.json(); }).then(function (d) {
+-    if (d && d.ok && d.redirect) { location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
++    if (d && d.redirect) { location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
+   }).catch(function () { fallo('No se pudo entrar. Revisa tu conexión.'); });
+ })();
+ </script>
+diff --git a/App/Security/SessionManager.php b/App/Security/SessionManager.php
+index 31c31f7..0b2617a 100644
+--- a/App/Security/SessionManager.php
++++ b/App/Security/SessionManager.php
+@@ -82,7 +82,9 @@ class SessionManager
+             . "img-src 'self' data: blob:; "
+             . "connect-src 'self' https://cdn.jsdelivr.net; "
+             . "frame-src 'self'; "
+-            . "form-action 'self'; "
++            // Salir y crear contraseña son formularios que terminan en /acceso/
++            // de la landing, y Chrome revisa también a dónde redirigen.
++            . "form-action 'self' " . \App\Support\Landing::origen() . '; '
+             . "base-uri 'self'; "
+             . "object-src 'none'; "
+             . "frame-ancestors 'none'"
+diff --git a/App/Services/CuentaLanding.php b/App/Services/CuentaLanding.php
+index 70cca5e..06abdf4 100644
+--- a/App/Services/CuentaLanding.php
++++ b/App/Services/CuentaLanding.php
+@@ -16,6 +16,9 @@ use PDO;
+  *   'entrada'  la landing le pide al CRM dejar entrar a alguien sin volver a
+  *              escribir su contraseña. Viaja en el #fragmento de /entrar (no
+  *              llega a los registros del servidor ni al Referer). Vive 1 minuto.
++ *   'elegir'   la contraseña abrió varias agencias: uno por agencia, para que
++ *              la landing pida entrar a la que la persona escoja sin volver a
++ *              mandar la contraseña. No sale de los servidores. Vive 5 minutos.
+  *
+  * TOKENS DE CUENTA (cuenta_tokens)
+  *   Lo que la landing guarda en su sesión del lado del servidor. Solo abre la
+@@ -29,8 +32,9 @@ final class CuentaLanding
+ {
+     public const SSO     = 'sso';
+     public const ENTRADA = 'entrada';
++    public const ELEGIR  = 'elegir';
+ 
+-    private const VIDA_CODIGO = [self::SSO => 120, self::ENTRADA => 60];
++    private const VIDA_CODIGO = [self::SSO => 120, self::ENTRADA => 60, self::ELEGIR => 300];
+ 
+     private const TOKEN_CORTO = 12 * 3600;
+     private const TOKEN_LARGO = 30 * 86400;
+@@ -122,7 +126,8 @@ final class CuentaLanding
+      * El agente dueño de un token vigente, o null. Con "recordar" estira la
+      * vigencia otros 30 días (nunca más allá del tope).
+      *
+-     * @return array<string,mixed>|null fila del agente con empresa_nombre y empresa_activa
++     * @return array<string,mixed>|null fila del agente con empresa_nombre y
++     *         empresa_activa, y token_recordar (si marcó "Recordar sesión")
+      */
+     public static function agenteDeToken(string $token, string $cliente): ?array
+     {
+@@ -159,7 +164,7 @@ final class CuentaLanding
+                [(int) $t['id']]
+            ));
+ 
+-        return $agente;
++        return $agente + ['token_recordar' => (bool) $t['recordar']];
+     }
+ 
+     public static function revocarToken(string $token): void
+diff --git a/App/Support/Landing.php b/App/Support/Landing.php
+index 5cb380e..9c70b0a 100644
+--- a/App/Support/Landing.php
++++ b/App/Support/Landing.php
+@@ -37,6 +37,29 @@ final class Landing
+         return $base . ltrim($ruta, '/');
+     }
+ 
++    /**
++     * El inicio de sesión único (/acceso/) con el diseño de Seguros. $aviso es
++     * uno de los que conoce la landing: salio, vencida, entrada, clave,
++     * inactiva, error. '' si la landing no está conectada: entonces el login
++     * es el de aquí.
++     */
++    public static function acceso(string $aviso = ''): string
++    {
++        if (!self::activa()) {
++            return '';
++        }
++        return self::url('acceso/?' . http_build_query(array_filter(['s' => 'seguros', 'aviso' => $aviso])));
++    }
++
++    /** Origen de la landing (https://libertyfin.com.mx), para la política de contenido. */
++    public static function origen(): string
++    {
++        $u = parse_url(self::url());
++        return isset($u['scheme'], $u['host'])
++            ? $u['scheme'] . '://' . $u['host'] . (isset($u['port']) ? ':' . $u['port'] : '')
++            : '';
++    }
++
+     public static function cliente(): string
+     {
+         return (string) (getenv('LANDING_CLIENTE') ?: 'libertyfin');
+diff --git a/App/Views/public/login.php b/App/Views/public/login.php
+index 3520157..5143ce4 100644
+--- a/App/Views/public/login.php
++++ b/App/Views/public/login.php
+@@ -3,6 +3,7 @@ declare(strict_types=1);
+ 
+ use App\Controllers\LoginController;
+ use App\Security\SessionManager;
++use App\Support\Landing;
+ 
+ // ── 1. Forzar HTTPS en producción ────────────────────────────────────────────
+ SessionManager::enforceHttps();
+@@ -18,20 +19,47 @@ if (SessionManager::isAuthenticated() || SessionManager::restaurarRecordada()) {
+     exit;
+ }
+ 
+-// ── 4. Token CSRF para el formulario ─────────────────────────────────────────
+-$csrfToken = SessionManager::getCsrfToken();
+-
+-// ── 5. La contraseña abrió varias cuentas: ¿a cuál entra? ────────────────────
++// ── 4. La contraseña abrió varias cuentas: ¿a cuál entra? ────────────────────
+ $opcionesCuenta = isset($_GET['elegir']) ? LoginController::opcionesPendientes() : [];
+ 
++// ── 5. El inicio de sesión es el único de Libertyfin (libertyfin.com.mx/acceso) ──
++// El formulario de aquí queda de respaldo en /?local=1: por si la landing
++// falla, y para la cuenta propietaria, que no entra por la landing. A lo que no
++// es abrir una página (peticiones de fondo con la sesión vencida) no se le
++// manda a otro dominio.
++$abrePagina = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
++    && (isset($_SERVER['HTTP_SEC_FETCH_MODE'])
++        ? $_SERVER['HTTP_SEC_FETCH_MODE'] === 'navigate'
++        : str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? 'text/html'), 'text/html'));
++
++if (!isset($_GET['local']) && $opcionesCuenta === [] && $abrePagina) {
++    $acceso = Landing::acceso(match (true) {
++        isset($_GET['restablecida'])     => 'clave',
++        isset($_GET['expired'])          => 'vencida',
++        isset($_GET['empresa_inactiva']) => 'inactiva',
++        isset($_GET['entrada'])          => 'entrada',
++        isset($_GET['error'])            => 'error',
++        default                          => '',
++    });
++    if ($acceso !== '') {
++        header('Cache-Control: no-store');
++        header('Location: ' . $acceso, true, 303);
++        exit;
++    }
++}
++
++// ── 6. Token CSRF para el formulario ─────────────────────────────────────────
++$csrfToken = SessionManager::getCsrfToken();
++
+ $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+ 
+-// ── 6. Avisos que llegan por la dirección ────────────────────────────────────
++// ── 7. Avisos que llegan por la dirección ────────────────────────────────────
+ $aviso = match (true) {
+     isset($_GET['restablecida'])     => ['ok',  'Listo, ya tienes contraseña nueva. Entra con ella.'],
+     isset($_GET['expired'])          => ['amb', 'Tu sesión expiró por inactividad. Vuelve a entrar.'],
+     isset($_GET['locked'])           => ['err', 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.'],
+     isset($_GET['empresa_inactiva']) => ['err', 'Tu agencia está desactivada. Si crees que es un error, escríbenos.'],
++    isset($_GET['entrada'])          => ['err', 'Esa entrada ya venció. Escribe tu correo y tu contraseña.'],
+     isset($_GET['error'])            => ['err', 'No pudimos iniciar tu sesión. Revisa tus datos e intenta de nuevo.'],
+     default                          => null,
+ };
+@@ -51,7 +79,7 @@ require __DIR__ . '/_acceso_arriba.php';
+                 </button>
+                 <?php endforeach; ?>
+             </form>
+-            <a class="acc-enlace" href="/login">Usar otra cuenta</a>
++            <a class="acc-enlace" href="/login?local=1">Usar otra cuenta</a>
+ <?php else: ?>
+             <h1>Iniciar sesión</h1>
+             <p class="acc-sub">CRM para agentes de seguros · Multiagencia</p>
+diff --git a/README.md b/README.md
+index 1d66a78..69c9eea 100644
+--- a/README.md
++++ b/README.md
+@@ -60,7 +60,8 @@ Flujo del pago: la landing pide la orden al CRM (`cuenta_cobro`), el POS genera
+ 
+ ## Rutas principales
+ 
+-- `/` — login (con sesión, lleva a la pantalla de cada rol). "Recordar sesión" deja el navegador recordado 30 días (cookie que cambia en cada uso; se borra al salir o al cambiar la contraseña). Si un correo tiene varias cuentas con la misma contraseña, pregunta a cuál entrar
++- `/` — con sesión, lleva a la pantalla de cada rol; sin sesión, manda al login único de la landing (`libertyfin.com.mx/acceso/?s=seguros`). Salir y la sesión vencida también terminan ahí
++- `/?local=1` — login propio, de respaldo por si la landing falla. Es la única entrada de la cuenta **propietario** (no pertenece a ninguna agencia y la landing no la acepta). También es el que se usa si `LANDING_SECRETO` está vacío. "Recordar sesión" deja el navegador recordado 30 días (cookie que cambia en cada uso; se borra al salir o al cambiar la contraseña). Si un correo tiene varias cuentas con la misma contraseña, pregunta a cuál entrar
+ - `/registro?token=…` — activación de cuenta por invitación
+ - `/recuperar`, `/restablecer?token=…` — "¿Olvidaste tu contraseña?": enlace por correo que sirve una vez y vence en 1 hora (la contraseña nueva aplica a todas las cuentas de ese correo)
+ - `/aviso-privacidad` — única página pública además del login (la pide la ley y Meta)

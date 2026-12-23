@@ -16,6 +16,9 @@ use PDO;
  *   'entrada'  la landing le pide al CRM dejar entrar a alguien sin volver a
  *              escribir su contraseña. Viaja en el #fragmento de /entrar (no
  *              llega a los registros del servidor ni al Referer). Vive 1 minuto.
+ *   'elegir'   la contraseña abrió varias agencias: uno por agencia, para que
+ *              la landing pida entrar a la que la persona escoja sin volver a
+ *              mandar la contraseña. No sale de los servidores. Vive 5 minutos.
  *
  * TOKENS DE CUENTA (cuenta_tokens)
  *   Lo que la landing guarda en su sesión del lado del servidor. Solo abre la
@@ -29,8 +32,9 @@ final class CuentaLanding
 {
     public const SSO     = 'sso';
     public const ENTRADA = 'entrada';
+    public const ELEGIR  = 'elegir';
 
-    private const VIDA_CODIGO = [self::SSO => 120, self::ENTRADA => 60];
+    private const VIDA_CODIGO = [self::SSO => 120, self::ENTRADA => 60, self::ELEGIR => 300];
 
     private const TOKEN_CORTO = 12 * 3600;
     private const TOKEN_LARGO = 30 * 86400;
@@ -122,7 +126,8 @@ final class CuentaLanding
      * El agente dueño de un token vigente, o null. Con "recordar" estira la
      * vigencia otros 30 días (nunca más allá del tope).
      *
-     * @return array<string,mixed>|null fila del agente con empresa_nombre y empresa_activa
+     * @return array<string,mixed>|null fila del agente con empresa_nombre y
+     *         empresa_activa, y token_recordar (si marcó "Recordar sesión")
      */
     public static function agenteDeToken(string $token, string $cliente): ?array
     {
@@ -159,7 +164,7 @@ final class CuentaLanding
                [(int) $t['id']]
            ));
 
-        return $agente;
+        return $agente + ['token_recordar' => (bool) $t['recordar']];
     }
 
     public static function revocarToken(string $token): void

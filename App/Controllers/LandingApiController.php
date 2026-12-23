@@ -26,6 +26,7 @@ use PDO;
  *   planes_publicos    el plan y su precio (no lleva firma: es público)
  *   registro_landing   prueba gratis          firma: cliente.correo.ts
  *   cuenta_login       login único de /acceso firma: cliente.correo.ts
+ *   cuenta_elegir      la agencia elegida     firma: cliente.codigo.ts
  *   sso_canjear        código SSO → token     firma: cliente.codigo.ts
  *
  * CON TOKEN DE CUENTA (Authorization: Bearer …):
@@ -60,7 +61,8 @@ final class LandingApiController
                 'planes_publicos'  => self::planesPublicos(),
                 'registro_landing' => self::registro($datos),
                 'cuenta_login'     => self::login($datos),
-                'sso_canjear'      => self::canjear($datos),
+                'cuenta_elegir'    => self::canjear($datos, CuentaLanding::ELEGIR),
+                'sso_canjear'      => self::canjear($datos, CuentaLanding::SSO),
                 'cuenta_resumen'   => self::resumen(),
                 'cuenta_cobro'     => self::cobro($datos),
                 'cuenta_entrada'   => self::entrada(),
@@ -119,7 +121,8 @@ final class LandingApiController
 
         // La contraseña abrió varias cuentas. Desde la landing solo cuentan
         // las de agencia (el propietario no entra por aquí): si queda una, es
-        // esa; si quedan varias agencias, que entre directo al CRM y elija.
+        // esa; si quedan varias agencias, la landing pregunta a cuál y la
+        // pide con cuenta_elegir (un código por agencia, de un solo uso).
         if ($r['estado'] === 'elegir_empresa') {
             $deAgencia = [];
             foreach ($r['cuentas'] as $c) {
@@ -129,10 +132,16 @@ final class LandingApiController
                 }
             }
             if (count($deAgencia) > 1) {
+                RateLimiter::clear('landing:' . $correo, $ip);
                 self::responder(409, [
                     'success' => false,
                     'codigo'  => 'varias',
-                    'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/') . '.',
+                    'error'   => 'Tu correo tiene cuenta en varias agencias. Entra directo en ' . url('/?local=1') . '.',
+                    'cuentas' => array_map(static fn(array $a): array => [
+                        'codigo' => CuentaLanding::emitirCodigo((int) $a['id'], CuentaLanding::ELEGIR, Landing::cliente(), !empty($d['recordar'])),
+                        'nombre' => (string) $a['empresa_nombre'],
+                        'rol'    => \App\Security\Roles::etiqueta((string) $a['rol']),
+                    ], $deAgencia),
                 ]);
             }
             $agente = $deAgencia[0] ?? null;
@@ -158,12 +167,13 @@ final class LandingApiController
         self::responder(200, self::cuenta($agente, $t));
     }
 
-    private static function canjear(array $d): never
+    /** Un código de un solo uso ('sso' o 'elegir') por el token de esa cuenta. */
+    private static function canjear(array $d, string $tipo): never
     {
         $codigo = (string) ($d['codigo'] ?? '');
         self::exigirFirma(Landing::secreto(), Landing::cliente() . '.' . $codigo, $d);
 
-        $canje  = CuentaLanding::canjearCodigo($codigo, CuentaLanding::SSO, Landing::cliente());
+        $canje  = CuentaLanding::canjearCodigo($codigo, $tipo, Landing::cliente());
         $agente = $canje ? CuentaLanding::agente($canje['agente_id']) : null;
 
         if ($agente === null || !CuentaLanding::puedeEntrar($agente)) {
@@ -256,7 +266,7 @@ final class LandingApiController
     private static function entrada(): never
     {
         $agente = self::exigirToken();
-        $codigo = CuentaLanding::emitirCodigo((int) $agente['id'], CuentaLanding::ENTRADA, Landing::cliente());
+        $codigo = CuentaLanding::emitirCodigo((int) $agente['id'], CuentaLanding::ENTRADA, Landing::cliente(), $agente['token_recordar']);
 
         self::responder(200, ['success' => true, 'codigo' => $codigo, 'url' => url('/entrar') . '#c=' . $codigo]);
     }

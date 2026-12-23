@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\LoginController;
 use App\Security\SessionManager;
+use App\Support\Landing;
 
 // ── 1. Forzar HTTPS en producción ────────────────────────────────────────────
 SessionManager::enforceHttps();
@@ -18,20 +19,47 @@ if (SessionManager::isAuthenticated() || SessionManager::restaurarRecordada()) {
     exit;
 }
 
-// ── 4. Token CSRF para el formulario ─────────────────────────────────────────
-$csrfToken = SessionManager::getCsrfToken();
-
-// ── 5. La contraseña abrió varias cuentas: ¿a cuál entra? ────────────────────
+// ── 4. La contraseña abrió varias cuentas: ¿a cuál entra? ────────────────────
 $opcionesCuenta = isset($_GET['elegir']) ? LoginController::opcionesPendientes() : [];
+
+// ── 5. El inicio de sesión es el único de Libertyfin (libertyfin.com.mx/acceso) ──
+// El formulario de aquí queda de respaldo en /?local=1: por si la landing
+// falla, y para la cuenta propietaria, que no entra por la landing. A lo que no
+// es abrir una página (peticiones de fondo con la sesión vencida) no se le
+// manda a otro dominio.
+$abrePagina = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
+    && (isset($_SERVER['HTTP_SEC_FETCH_MODE'])
+        ? $_SERVER['HTTP_SEC_FETCH_MODE'] === 'navigate'
+        : str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? 'text/html'), 'text/html'));
+
+if (!isset($_GET['local']) && $opcionesCuenta === [] && $abrePagina) {
+    $acceso = Landing::acceso(match (true) {
+        isset($_GET['restablecida'])     => 'clave',
+        isset($_GET['expired'])          => 'vencida',
+        isset($_GET['empresa_inactiva']) => 'inactiva',
+        isset($_GET['entrada'])          => 'entrada',
+        isset($_GET['error'])            => 'error',
+        default                          => '',
+    });
+    if ($acceso !== '') {
+        header('Cache-Control: no-store');
+        header('Location: ' . $acceso, true, 303);
+        exit;
+    }
+}
+
+// ── 6. Token CSRF para el formulario ─────────────────────────────────────────
+$csrfToken = SessionManager::getCsrfToken();
 
 $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 
-// ── 6. Avisos que llegan por la dirección ────────────────────────────────────
+// ── 7. Avisos que llegan por la dirección ────────────────────────────────────
 $aviso = match (true) {
     isset($_GET['restablecida'])     => ['ok',  'Listo, ya tienes contraseña nueva. Entra con ella.'],
     isset($_GET['expired'])          => ['amb', 'Tu sesión expiró por inactividad. Vuelve a entrar.'],
     isset($_GET['locked'])           => ['err', 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.'],
     isset($_GET['empresa_inactiva']) => ['err', 'Tu agencia está desactivada. Si crees que es un error, escríbenos.'],
+    isset($_GET['entrada'])          => ['err', 'Esa entrada ya venció. Escribe tu correo y tu contraseña.'],
     isset($_GET['error'])            => ['err', 'No pudimos iniciar tu sesión. Revisa tus datos e intenta de nuevo.'],
     default                          => null,
 };
@@ -51,7 +79,7 @@ require __DIR__ . '/_acceso_arriba.php';
                 </button>
                 <?php endforeach; ?>
             </form>
-            <a class="acc-enlace" href="/login">Usar otra cuenta</a>
+            <a class="acc-enlace" href="/login?local=1">Usar otra cuenta</a>
 <?php else: ?>
             <h1>Iniciar sesión</h1>
             <p class="acc-sub">CRM para agentes de seguros · Multiagencia</p>

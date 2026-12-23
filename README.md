@@ -60,7 +60,8 @@ Flujo del pago: la landing pide la orden al CRM (`cuenta_cobro`), el POS genera 
 
 ## Rutas principales
 
-- `/` — login (con sesión, lleva a la pantalla de cada rol). "Recordar sesión" deja el navegador recordado 30 días (cookie que cambia en cada uso; se borra al salir o al cambiar la contraseña). Si un correo tiene varias cuentas con la misma contraseña, pregunta a cuál entrar
+- `/` — con sesión, lleva a la pantalla de cada rol; sin sesión, manda al login único de la landing (`libertyfin.com.mx/acceso/?s=seguros`). Salir y la sesión vencida también terminan ahí
+- `/?local=1` — login propio, de respaldo por si la landing falla. Es la única entrada de la cuenta **propietario** (no pertenece a ninguna agencia y la landing no la acepta). También es el que se usa si `LANDING_SECRETO` está vacío. "Recordar sesión" deja el navegador recordado 30 días (cookie que cambia en cada uso; se borra al salir o al cambiar la contraseña). Si un correo tiene varias cuentas con la misma contraseña, pregunta a cuál entrar
 - `/registro?token=…` — activación de cuenta por invitación
 - `/recuperar`, `/restablecer?token=…` — "¿Olvidaste tu contraseña?": enlace por correo que sirve una vez y vence en 1 hora (la contraseña nueva aplica a todas las cuentas de ese correo)
 - `/aviso-privacidad` — única página pública además del login (la pide la ley y Meta)

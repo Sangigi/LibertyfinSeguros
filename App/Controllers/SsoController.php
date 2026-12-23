@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Security\SecurityLogger;
 use App\Security\SessionManager;
 use App\Services\CuentaLanding;
+use App\Services\SesionRecordada;
 use App\Support\Landing;
 
 /**
@@ -14,8 +15,8 @@ use App\Support\Landing;
  * GET /sso?cliente=…&v=…&state=…[&silencioso=1]
  *   La landing pregunta "¿quién está aquí?". Si hay sesión, vuelve con un
  *   código de un solo uso (?codigo=…&state=…) que la landing canjea de
- *   servidor a servidor. Si no la hay: en modo silencioso vuelve con
- *   ?error=login_required; si no, pide el login y al terminar continúa solo.
+ *   servidor a servidor. Si no la hay, vuelve con ?error=login_required y la
+ *   landing pide la contraseña si hace falta: el login único vive allá.
  *   A dónde volver lo decide la lista LANDING_VOLVER, nunca la petición: v
  *   es la posición en esa lista.
  *
@@ -25,9 +26,6 @@ use App\Support\Landing;
  */
 final class SsoController
 {
-    /** Minutos que se guarda un SSO pendiente mientras la persona escribe su contraseña. */
-    private const PENDIENTE_SEG = 600;
-
     public static function handle(): void
     {
         header('Cache-Control: no-store');
@@ -54,22 +52,11 @@ final class SsoController
             self::error('La entrada desde Libertyfin todavía no está habilitada.');
         }
 
-        if (isset($_GET['continuar'])) {
-            // Vuelta del login: los datos se guardaron aquí, no vienen de la URL.
-            $p = $_SESSION['sso_pendiente'] ?? null;
-            unset($_SESSION['sso_pendiente']);
-            if (!is_array($p) || time() - (int) ($p['creado'] ?? 0) > self::PENDIENTE_SEG) {
-                header('Location: /', true, 303);
-                exit;
-            }
-        } else {
-            $p = [
-                'cliente'    => (string) ($_GET['cliente'] ?? ''),
-                'v'          => (int) ($_GET['v'] ?? -1),
-                'state'      => (string) ($_GET['state'] ?? ''),
-                'silencioso' => ($_GET['silencioso'] ?? '') === '1',
-            ];
-        }
+        $p = [
+            'cliente' => (string) ($_GET['cliente'] ?? ''),
+            'v'       => (int) ($_GET['v'] ?? -1),
+            'state'   => (string) ($_GET['state'] ?? ''),
+        ];
 
         if (!hash_equals(Landing::cliente(), $p['cliente'])) {
             self::error('Esta entrada no viene de un sitio conocido.');
@@ -95,25 +82,7 @@ final class SsoController
             self::volver($volver, ['codigo' => $codigo, 'state' => $p['state']]);
         }
 
-        if ($p['silencioso']) {
-            self::volver($volver, ['error' => 'login_required', 'state' => $p['state']]);
-        }
-
-        $p['creado'] = time();
-        $_SESSION['sso_pendiente'] = $p;
-        header('Location: /login?desde=libertyfin', true, 303);
-        exit;
-    }
-
-    /** Para LoginController: a dónde ir después del login si había un SSO a medias. */
-    public static function destinoPendiente(): ?string
-    {
-        $p = $_SESSION['sso_pendiente'] ?? null;
-        if (!is_array($p) || time() - (int) ($p['creado'] ?? 0) > self::PENDIENTE_SEG) {
-            unset($_SESSION['sso_pendiente']);
-            return null;
-        }
-        return '/sso?continuar=1';
+        self::volver($volver, ['error' => 'login_required', 'state' => $p['state']]);
     }
 
     // ── /entrar ───────────────────────────────────────────────────────────────
@@ -142,11 +111,28 @@ final class SsoController
         if ($agente === null || !CuentaLanding::puedeEntrar($agente)) {
             SecurityLogger::log('entrada_landing_rechazada', ['valido' => $canje !== null]);
             http_response_code(401);
-            echo json_encode(['ok' => false, 'msg' => 'La entrada ya no es válida. Vuelve a intentarlo o inicia sesión.']);
+            // /login manda al inicio de sesión único con el motivo; de ahí no
+            // se vuelve a entrar solo, así que no puede dar vueltas.
+            echo json_encode([
+                'ok'       => false,
+                'msg'      => 'La entrada ya no es válida. Vuelve a iniciar sesión.',
+                'redirect' => $agente !== null ? '/login?empresa_inactiva=1' : '/login?entrada=1',
+            ]);
             exit;
         }
 
         SessionManager::login($agente);
+
+        // "Recordar sesión" se marcó en la landing: aquí vale igual.
+        try {
+            if ($canje['recordar']) {
+                SesionRecordada::emitir((int) $agente['id']);
+            } else {
+                SesionRecordada::olvidarEste();
+            }
+        } catch (\Throwable $e) {
+            error_log('[SsoController] Recordar sesión: ' . $e->getMessage());
+        }
 
         $rol = (string) ($agente['rol'] ?? '');
         echo json_encode([
@@ -189,13 +175,13 @@ a{color:#111110}
     var p = document.createElement('p'); p.textContent = msg; c.appendChild(p);
     var a = document.createElement('a'); a.href = '/login'; a.textContent = 'Iniciar sesión'; c.appendChild(a);
   }
-  if (!m) { fallo('Este enlace de entrada no es válido.'); return; }
+  if (!m) { location.replace('/'); return; }   // recargó o volvió atrás: el código ya se usó
   fetch('/entrar', {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({ codigo: m[1] })
   }).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.ok && d.redirect) { location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
+    if (d && d.redirect) { location.replace(d.redirect); } else { fallo((d && d.msg) || 'No se pudo entrar.'); }
   }).catch(function () { fallo('No se pudo entrar. Revisa tu conexión.'); });
 })();
 </script>

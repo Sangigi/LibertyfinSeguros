@@ -10,7 +10,8 @@ use App\Services\LoginService;
 use App\Models\AgentModel;
 
 /**
- * Controlador de login.
+ * Controlador del login de respaldo (/?local=1). El de todos los días es el
+ * único de la landing (libertyfin.com.mx/acceso): ver App/Views/public/login.php.
  *
  * Mejoras de seguridad aplicadas:
  *  - Validación de token CSRF antes de procesar credenciales
@@ -47,7 +48,7 @@ class LoginController
 
         if (!SessionManager::validateCsrf($csrfToken)) {
             SecurityLogger::log('csrf_rejected', ['ip' => $ip]);
-            self::respond($esAjax, 403, '/login?error=1', 'Token CSRF inválido');
+            self::respond($esAjax, 403, '/login?local=1&error=1', 'Token CSRF inválido');
         }
 
         // ── 1b. Segundo paso: eligió a qué cuenta entrar ──────────────────────
@@ -61,7 +62,7 @@ class LoginController
         $recordar   = !empty($_POST['recordar']);
 
         if (!$correo || !$contrasena) {
-            self::respond($esAjax, 400, '/login?error=1', 'Campos requeridos');
+            self::respond($esAjax, 400, '/login?local=1&error=1', 'Campos requeridos');
         }
 
         // ── 3. Rate limiting ──────────────────────────────────────────────────
@@ -70,7 +71,7 @@ class LoginController
         // que el primero no detecta porque cada correo cuenta por separado).
         if (RateLimiter::tooManyAttempts('*ip*', $ip, self::MAX_FALLOS_POR_IP, 900)) {
             SecurityLogger::log('login_locked_ip', ['secs_left' => RateLimiter::secondsLeft('*ip*', $ip)]);
-            self::respond($esAjax, 429, '/login?locked=1', 'Demasiados intentos desde tu conexión. Espera unos minutos.');
+            self::respond($esAjax, 429, '/login?local=1&locked=1', 'Demasiados intentos desde tu conexión. Espera unos minutos.');
         }
 
         if (RateLimiter::tooManyAttempts($correo, $ip)) {
@@ -79,7 +80,7 @@ class LoginController
                 'correo'    => $correo,
                 'secs_left' => $segsLeft,
             ]);
-            self::respond($esAjax, 429, '/login?locked=1', 'Demasiados intentos. Espera ' . ceil($segsLeft / 60) . ' min.');
+            self::respond($esAjax, 429, '/login?local=1&locked=1', 'Demasiados intentos. Espera ' . ceil($segsLeft / 60) . ' min.');
         }
 
         // ── 4. Autenticación ──────────────────────────────────────────────────
@@ -94,7 +95,7 @@ class LoginController
         'line'  => $e->getLine(),
         'trace' => $e->getTraceAsString(),   // ← agrega esto
     ]);
-    self::respond($esAjax, 500, '/login?error=1', 'Error interno');
+    self::respond($esAjax, 500, '/login?local=1&error=1', 'Error interno');
 }
 
         if ($agente) {
@@ -132,7 +133,7 @@ class LoginController
         // ── 5. Credenciales incorrectas ───────────────────────────────────────
         RateLimiter::hit($correo, $ip);
         RateLimiter::hit('*ip*', $ip, 900);
-        self::respond($esAjax, 401, '/login?error=1', 'Correo o contraseña incorrectos');
+        self::respond($esAjax, 401, '/login?local=1&error=1', 'Correo o contraseña incorrectos');
     }
 
     // ── Varias cuentas con el mismo correo ────────────────────────────────────
@@ -190,7 +191,7 @@ class LoginController
 
         if ($agente === null) {
             SecurityLogger::log('login_elegir_rechazado', ['agente_id' => $agenteId]);
-            self::respond($esAjax, 401, '/login?error=1', 'Vuelve a escribir tu correo y contraseña.');
+            self::respond($esAjax, 401, '/login?local=1&error=1', 'Vuelve a escribir tu correo y contraseña.');
         }
 
         self::abrirSesion($esAjax, $agente, !empty($p['recordar']));
@@ -225,9 +226,7 @@ class LoginController
             error_log('[LoginController] Recordar sesión: ' . $e->getMessage());
         }
 
-        // Si venía de la landing (SSO a medias), se continúa allá; si no,
-        // a su pantalla de inicio. Ninguno de los dos sale de la petición.
-        $destino = SsoController::destinoPendiente() ?? self::safeRedirect($agente['rol'] ?? 'asesor');
+        $destino = self::safeRedirect($agente['rol'] ?? 'asesor');
 
         if ($esAjax) {
             header('Content-Type: application/json');
